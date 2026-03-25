@@ -1,0 +1,10 @@
+{
+    "css.validate": false,
+    "html.validate.styles": false,
+    "files.associations": {
+        "*.html": "html"
+    },
+    "[html]": {
+        "editor.defaultFormatter": "vscode.html-language-features"
+    }
+}

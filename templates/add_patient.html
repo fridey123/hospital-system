@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}Добавить пациента{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">
+    <i class="fas fa-user-plus me-2 text-primary"></i>Добавить нового пациента
+</h2>
+
+<form method="POST">
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-3">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-user me-2"></i>Основная информация</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="last_name" class="form-label">Фамилия *</label>
+                            <input type="text" class="form-control" id="last_name" name="last_name" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="first_name" class="form-label">Имя *</label>
+                            <input type="text" class="form-control" id="first_name" name="first_name" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="patronymic" class="form-label">Отчество</label>
+                            <input type="text" class="form-control" id="patronymic" name="patronymic">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="birth_date" class="form-label">Дата рождения</label>
+                        <input type="date" class="form-control" id="birth_date" name="birth_date">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="diagnosis" class="form-label">Диагноз *</label>
+                        <textarea class="form-control" id="diagnosis" name="diagnosis" rows="3" required></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card mb-3">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-hospital-user me-2"></i>Размещение и лечение</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Поле выбора врача - показываем только для старшего медперсонала и админа -->
+                    {% if user_role in ['admin', 'senior'] %}
+                    <div class="mb-3">
+                        <label for="doctor_id" class="form-label">Лечащий врач</label>
+                        <select class="form-select" id="doctor_id" name="doctor_id">
+                            <option value="">-- Не назначать --</option>
+                            {% if doctors %}
+                                {% for doctor in doctors %}
+                                <option value="{{ doctor.id }}">
+                                    👨‍⚕️ {{ doctor.full_name }} ({{ doctor.specialty or 'врач' }})
+                                </option>
+                                {% endfor %}
+                            {% else %}
+                                <option value="" disabled>Нет доступных врачей</option>
+                            {% endif %}
+                        </select>
+                        <small class="text-muted">Можно назначить врача позже</small>
+                    </div>
+                    {% elif user_role == 'junior' %}
+                    <!-- Для младшего медперсонала - информация о враче -->
+                    <div class="alert alert-warning mb-3">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Лечащий врач не назначается!</strong><br>
+                        <small>После добавления пациента, старший медперсонал или администратор назначит лечащего врача в карте пациента.</small>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mb-3">
+                        <label for="ward_id" class="form-label">Палата</label>
+                        <select class="form-select" id="ward_id" name="ward_id">
+                            <option value="">-- Не назначена --</option>
+                            {% if departments %}
+                                {% for department in departments %}
+                                    <optgroup label="🏥 {{ department.name }} (всего коек: {{ department.total_beds() }}, свободно: {{ department.free_beds() }})">
+                                        {% for ward in department.wards %}
+                                            <option value="{{ ward.id }}">
+                                                🛏️ Палата {{ ward.number }} - 
+                                                свободно: {{ ward.available_beds() }}/{{ ward.capacity }}, 
+                                                этаж: {{ ward.floor }}
+                                            </option>
+                                        {% endfor %}
+                                    </optgroup>
+                                {% endfor %}
+                            {% else %}
+                                <option value="" disabled>Нет доступных палат</option>
+                            {% endif %}
+                        </select>
+                        <small class="text-muted">Можно оставить пустым и назначить позже</small>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Блок лекарств - показываем только для старшего медперсонала и админа -->
+            {% if user_role in ['admin', 'senior'] %}
+            <div class="card mb-3">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-pills me-2"></i>Назначенные лекарства</h5>
+                    <button type="button" class="btn btn-sm btn-light mt-2" onclick="addMedication()">
+                        <i class="fas fa-plus-circle"></i> Добавить лекарство
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div id="medications-container">
+                        <div class="medication-item mb-3 p-3 border rounded">
+                            <div class="row">
+                                <div class="col-md-5 mb-2">
+                                    <input type="text" class="form-control" name="med_name[]" placeholder="Название лекарства">
+                                </div>
+                                <div class="col-md-3 mb-2">
+                                    <input type="text" class="form-control" name="med_dosage[]" placeholder="Дозировка">
+                                </div>
+                                <div class="col-md-4 mb-2">
+                                    <input type="text" class="form-control" name="med_frequency[]" placeholder="Частота приема">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <small class="text-muted">Можно добавить несколько лекарств</small>
+                </div>
+            </div>
+            {% elif user_role == 'junior' %}
+            <!-- Для младшего медперсонала - информационный блок о лекарствах -->
+            <div class="card mb-3">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0"><i class="fas fa-pills me-2"></i>Назначение лекарств</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info mb-0">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Лекарства не назначаются!</strong><br>
+                        <small>Назначение лекарств доступно только старшему медперсоналу и администратору. 
+                        Лекарства можно будет назначить позже в карте пациента.</small>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="mt-3">
+        <button type="submit" class="btn btn-primary btn-lg">
+            <i class="fas fa-save me-2"></i>Сохранить пациента
+        </button>
+        <a href="{{ url_for('patients') }}" class="btn btn-secondary btn-lg">
+            <i class="fas fa-times me-2"></i>Отмена
+        </a>
+    </div>
+</form>
+
+<script>
+function addMedication() {
+    const container = document.getElementById('medications-container');
+    const newItem = document.createElement('div');
+    newItem.className = 'medication-item mb-3 p-3 border rounded';
+    newItem.innerHTML = `
+        <div class="row">
+            <div class="col-md-5 mb-2">
+                <input type="text" class="form-control" name="med_name[]" placeholder="Название лекарства">
+            </div>
+            <div class="col-md-3 mb-2">
+                <input type="text" class="form-control" name="med_dosage[]" placeholder="Дозировка">
+            </div>
+            <div class="col-md-3 mb-2">
+                <input type="text" class="form-control" name="med_frequency[]" placeholder="Частота приема">
+            </div>
+            <div class="col-md-1">
+                <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.medication-item').remove()">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        </div>
+    `;
+    container.appendChild(newItem);
+}
+</script>
+
+<style>
+.medication-item {
+    background-color: #f8f9fa;
+    transition: all 0.3s ease;
+}
+.medication-item:hover {
+    background-color: #e9ecef;
+}
+optgroup {
+    font-weight: bold;
+    color: #0d6efd;
+}
+optgroup option {
+    font-weight: normal;
+    color: #212529;
+    padding-left: 20px;
+}
+.form-select {
+    cursor: pointer;
+}
+.alert-warning {
+    background-color: #fff3cd;
+    border-left: 4px solid #ffc107;
+}
+.alert-info {
+    background-color: #e7f3ff;
+    border-left: 4px solid #0d6efd;
+}
+.card-header.bg-secondary {
+    background-color: #6c757d !important;
+}
+</style>
+{% endblock %}

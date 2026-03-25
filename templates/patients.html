@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}Пациенты{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>
+        <i class="fas fa-users me-2 text-primary"></i>Активные пациенты
+    </h2>
+    {% if current_user.role in ['junior', 'senior', 'admin'] %}
+    <a href="{{ url_for('add_patient') }}" class="btn btn-primary btn-lg">
+        <i class="fas fa-plus-circle me-2"></i>Добавить пациента
+    </a>
+    {% endif %}
+</div>
+
+{% if patients %}
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr class="bg-primary text-white">
+                        <th class="py-3 px-3"><i class="fas fa-user me-2"></i>ФИО</th>
+                        <th class="py-3"><i class="fas fa-calendar-alt me-2"></i>Возраст</th>
+                        <th class="py-3"><i class="fas fa-stethoscope me-2"></i>Диагноз</th>
+                        <th class="py-3"><i class="fas fa-calendar-plus me-2"></i>Дата поступления</th>
+                        <th class="py-3"><i class="fas fa-bed me-2"></i>Палата</th>
+                        <th class="py-3"><i class="fas fa-user-md me-2"></i>Врач</th>
+                        <th class="py-3 text-center"><i class="fas fa-cogs me-2"></i>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for patient in patients %}
+                    <tr class="align-middle">
+                        <td class="px-3">
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-sm me-2">
+                                    <div class="bg-light rounded-circle d-flex align-items-center justify-content-center" style="width: 35px; height: 35px;">
+                                        <i class="fas fa-user-injured text-primary"></i>
+                                    </div>
+                                </div>
+                                <div>
+                                    <strong class="text-dark">{{ patient.full_name() }}</strong>
+                                    {% if patient.patronymic %}
+                                    <br><small class="text-muted">{{ patient.patronymic }}</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary px-3 py-2">{{ patient.age() if patient.age() else '—' }} лет</span>
+                        </td>
+                        <td>
+                            <span class="text-dark">{{ patient.diagnosis[:50] }}{% if patient.diagnosis|length > 50 %}...{% endif %}</span>
+                        </td>
+                        <td>
+                            <i class="far fa-calendar-alt text-muted me-1"></i>
+                            {{ patient.admission_date.strftime('%d.%m.%Y') if patient.admission_date else patient.admission_date }}
+                        </td>
+                        <td>
+                            {% if patient.ward %}
+                            <span class="badge bg-info px-3 py-2">
+                                <i class="fas fa-building me-1"></i> Палата {{ patient.ward.number }}
+                            </span>
+                            {% else %}
+                            <span class="text-muted">Не назначена</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if patient.doctor %}
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-sm me-2">
+                                    {% if patient.doctor.avatar %}
+                                    <img src="{{ url_for('static', filename='uploads/avatars/' + patient.doctor.avatar) }}" 
+                                         class="rounded-circle" 
+                                         style="width: 32px; height: 32px; object-fit: cover;">
+                                    {% else %}
+                                    <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                                        <i class="fas fa-user-md text-white fa-sm"></i>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <div>
+                                    <small class="fw-bold">{{ patient.doctor.full_name }}</small>
+                                    <br><small class="text-muted">{{ patient.doctor.specialty or 'врач' }}</small>
+                                </div>
+                            </div>
+                            {% else %}
+                            <span class="text-muted">Не назначен</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group" role="group">
+                                <a href="{{ url_for('patient_detail', patient_id=patient.id) }}" class="btn btn-sm btn-outline-primary" title="Подробно">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                {% if current_user.role in ['admin', 'senior', 'middle'] %}
+                                <a href="{{ url_for('discharge', patient_id=patient.id) }}" class="btn btn-sm btn-outline-warning" title="Выписка">
+                                    <i class="fas fa-sign-out-alt"></i>
+                                </a>
+                                {% endif %}
+                                <a href="{{ url_for('print_report', patient_id=patient.id) }}" class="btn btn-sm btn-outline-secondary" title="Печать" target="_blank">
+                                    <i class="fas fa-print"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Статистика внизу -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="alert alert-primary">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Всего активных пациентов: {{ patients|length }}</strong>
+                </div>
+                <div>
+                    <i class="fas fa-user-md me-1"></i>
+                    {% set doctors_count = patients|map(attribute='doctor')|select('defined')|list|unique|list|length %}
+                    Врачей задействовано: {{ doctors_count }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="text-center py-5">
+    <div class="empty-state">
+        <i class="fas fa-user-injured fa-5x text-muted mb-4"></i>
+        <h4 class="text-muted mb-3">Нет активных пациентов</h4>
+        <p class="text-muted mb-0">В данный момент в больнице нет пациентов на лечении</p>
+    </div>
+</div>
+{% endif %}
+
+<style>
+.table {
+    margin-bottom: 0;
+}
+
+.table thead tr {
+    background: linear-gradient(135deg, #4361ee 0%, #3a56d4 100%);
+}
+
+.table thead th {
+    font-weight: 600;
+    font-size: 0.95rem;
+    border-bottom: none;
+    white-space: nowrap;
+}
+
+.table thead th i {
+    margin-right: 6px;
+    font-size: 0.9rem;
+}
+
+.table tbody tr {
+    transition: all 0.2s ease;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.table tbody tr:hover {
+    background-color: #f8f9ff;
+    transform: translateX(2px);
+}
+
+.table tbody td {
+    vertical-align: middle;
+    padding: 14px 8px;
+}
+
+.badge {
+    font-weight: 500;
+    font-size: 0.8rem;
+    padding: 6px 12px;
+    border-radius: 20px;
+}
+
+.btn-group .btn {
+    margin: 0 2px;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.btn-group .btn:hover {
+    transform: translateY(-2px);
+}
+
+.avatar-sm {
+    width: 35px;
+    height: 35px;
+    flex-shrink: 0;
+}
+
+.empty-state {
+    padding: 60px 20px;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.table tbody tr {
+    animation: fadeIn 0.3s ease forwards;
+}
+
+@media (max-width: 768px) {
+    .table thead th {
+        font-size: 0.8rem;
+        padding: 10px 5px;
+    }
+    
+    .table tbody td {
+        padding: 10px 5px;
+        font-size: 0.85rem;
+    }
+    
+    .badge {
+        font-size: 0.7rem;
+        padding: 4px 8px;
+    }
+    
+    .btn-group .btn {
+        padding: 4px 8px;
+    }
+}
+</style>
+{% endblock %}

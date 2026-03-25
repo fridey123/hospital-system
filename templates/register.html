@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}Регистрация{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-user-plus me-2"></i>Регистрация сотрудника
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="full_name" class="form-label">
+                                    <i class="fas fa-user me-1 text-primary"></i>Полное имя *
+                                </label>
+                                <input type="text" class="form-control" id="full_name" name="full_name" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="username" class="form-label">
+                                    <i class="fas fa-key me-1 text-primary"></i>Имя пользователя *
+                                </label>
+                                <input type="text" class="form-control" id="username" name="username" required>
+                                <small class="text-muted">Логин для входа в систему</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="password" class="form-label">
+                                    <i class="fas fa-lock me-1 text-primary"></i>Пароль *
+                                </label>
+                                <input type="password" class="form-control" id="password" name="password" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="specialty" class="form-label">
+                                    <i class="fas fa-stethoscope me-1 text-primary"></i>Специальность
+                                </label>
+                                <input type="text" class="form-control" id="specialty" name="specialty" 
+                                       placeholder="Например: Терапевт, Хирург, Медсестра">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="role" class="form-label">
+                                    <i class="fas fa-user-tag me-1 text-primary"></i>Категория сотрудника *
+                                </label>
+                                <select class="form-select" id="role" name="role" required onchange="toggleDepartmentSelect()">
+                                    <option value="">-- Выберите категорию --</option>
+                                    <option value="junior">🏥 Младший медперсонал (санитары, медсестры)</option>
+                                    <option value="middle">👨‍⚕️ Средний медперсонал (врачи)</option>
+                                    <option value="senior">👨‍⚕️👑 Старший медперсонал (заведующие отделениями)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="employee_code" class="form-label">
+                                    <i class="fas fa-id-card me-1 text-primary"></i>Код сотрудника *
+                                </label>
+                                <input type="text" class="form-control" id="employee_code" name="employee_code" 
+                                       placeholder="Например: MED-00123" required>
+                                <small class="text-muted">Уникальный идентификатор сотрудника</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Скрытое поле для заведующего отделением -->
+                    <div class="row" id="department-row" style="display: none;">
+                        <div class="col-md-12">
+                            <div class="mb-3">
+                                <label for="managed_department_id" class="form-label">
+                                    <i class="fas fa-building me-1 text-primary"></i>Руководимое отделение
+                                </label>
+                                <select class="form-select" id="managed_department_id" name="managed_department_id">
+                                    <option value="">-- Выберите отделение --</option>
+                                    {% for dept in departments %}
+                                    <option value="{{ dept.id }}">
+                                        🏥 {{ dept.name }} ({{ dept.total_beds() }} коек)
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                                <small class="text-muted">Укажите отделение, которым будете руководить</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info mt-3">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Информация о категориях:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li><strong>🏥 Младший медперсонал</strong> - санитары, младшие медсестры, помощники</li>
+                            <li><strong>👨‍⚕️ Средний медперсонал</strong> - врачи-специалисты (терапевты, хирурги и т.д.)</li>
+                            <li><strong>👨‍⚕️👑 Старший медперсонал</strong> - заведующие отделениями, главные врачи</li>
+                        </ul>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{{ url_for('login') }}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Назад к входу
+                        </a>
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-check-circle me-2"></i>Зарегистрироваться
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleDepartmentSelect() {
+    const roleSelect = document.getElementById('role');
+    const departmentRow = document.getElementById('department-row');
+    const departmentSelect = document.getElementById('managed_department_id');
+    
+    if (roleSelect.value === 'senior') {
+        departmentRow.style.display = 'flex';
+        departmentSelect.required = true;
+    } else {
+        departmentRow.style.display = 'none';
+        departmentSelect.required = false;
+        departmentSelect.value = '';
+    }
+}
+
+// Валидация кода сотрудника при вводе
+document.getElementById('employee_code').addEventListener('input', function(e) {
+    let value = e.target.value;
+    // Разрешаем только буквы, цифры и дефис
+    value = value.replace(/[^a-zA-Z0-9\-]/g, '');
+    e.target.value = value;
+    
+    // Рекомендуемый формат
+    if (value.length === 0) {
+        e.target.style.borderColor = '';
+    } else if (!/^[A-Za-z0-9]+-[0-9]+$/.test(value)) {
+        e.target.style.borderColor = '#ffc107';
+        e.target.title = 'Рекомендуемый формат: MED-00123';
+    } else {
+        e.target.style.borderColor = '#28a745';
+    }
+});
+
+// Проверка сложности пароля
+document.getElementById('password').addEventListener('input', function(e) {
+    const password = e.target.value;
+    const strength = getPasswordStrength(password);
+    
+    // Можно добавить индикатор сложности пароля
+    if (password.length > 0 && password.length < 6) {
+        e.target.style.borderColor = '#ffc107';
+    } else if (password.length >= 6) {
+        e.target.style.borderColor = '#28a745';
+    } else {
+        e.target.style.borderColor = '';
+    }
+});
+
+function getPasswordStrength(password) {
+    let strength = 0;
+    if (password.length >= 6) strength++;
+    if (password.match(/[a-z]+/)) strength++;
+    if (password.match(/[A-Z]+/)) strength++;
+    if (password.match(/[0-9]+/)) strength++;
+    if (password.match(/[$@#&!]+/)) strength++;
+    return strength;
+}
+</script>
+
+<style>
+.form-control:focus, .form-select:focus {
+    border-color: #4361ee;
+    box-shadow: 0 0 0 0.2rem rgba(67, 97, 238, 0.25);
+}
+
+.card {
+    border: none;
+    border-radius: 15px;
+    overflow: hidden;
+}
+
+.alert ul {
+    padding-left: 20px;
+}
+
+.alert li {
+    margin-bottom: 5px;
+}
+</style>
+{% endblock %}

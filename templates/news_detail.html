@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}{{ news.title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Главная</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ news.title }}</li>
+            </ol>
+        </nav>
+        
+        <div class="card">
+            {% if news.image_url %}
+            <img src="{{ news.image_url }}" class="card-img-top" alt="{{ news.title }}" style="max-height: 400px; object-fit: cover;">
+            {% endif %}
+            <div class="card-body">
+                <div class="mb-3 text-muted">
+                    <i class="fas fa-calendar-alt me-2"></i>{{ news.created_at.strftime('%d.%m.%Y %H:%M') }}
+                    <span class="ms-3">
+                        <i class="fas fa-user me-2"></i>{{ news.author.full_name if news.author else 'Администрация' }}
+                    </span>
+                </div>
+                <h1 class="card-title mb-4">{{ news.title }}</h1>
+                <div class="news-content" style="line-height: 1.8; font-size: 1.1rem;">
+                    {{ news.content|replace('\n', '<br>')|safe }}
+                </div>
+            </div>
+            <div class="card-footer bg-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <a href="{{ url_for('index') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-arrow-left me-2"></i>К списку новостей
+                    </a>
+                    {% if current_user.is_authenticated and current_user.role == 'admin' %}
+                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                        <i class="fas fa-trash-alt me-2"></i>Удалить новость
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно подтверждения удаления -->
+{% if current_user.is_authenticated and current_user.role == 'admin' %}
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteModalLabel">
+                    <i class="fas fa-exclamation-triangle text-danger me-2"></i>Подтверждение удаления
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Вы уверены, что хотите удалить новость?</p>
+                <p class="mb-0"><strong>{{ news.title }}</strong></p>
+                <p class="text-muted small mt-2">Это действие невозможно отменить.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <form method="POST" action="{{ url_for('delete_news', news_id=news.id) }}" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">Удалить</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<style>
+.news-content {
+    font-family: 'Georgia', serif;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}Главная{% endblock %}
+
+{% block content %}
+<!-- Hero секция -->
+<div class="hero-section text-center py-5 mb-5" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 20px; color: white;">
+    <div class="container">
+        <h1 class="display-4 mb-3">
+            {% if current_user.is_authenticated %}
+                Добро пожаловать, {{ current_user.full_name }}!
+            {% else %}
+                Добро пожаловать в Planet 24
+            {% endif %}
+        </h1>
+        <p class="lead mb-4">Современная больница с заботой о каждом пациенте</p>
+        {% if not current_user.is_authenticated %}
+            <div class="mt-4">
+                <a href="{{ url_for('login') }}" class="btn btn-light btn-lg me-3">
+                    <i class="fas fa-sign-in-alt"></i> Войти
+                </a>
+                <a href="{{ url_for('register') }}" class="btn btn-outline-light btn-lg">
+                    <i class="fas fa-user-plus"></i> Регистрация
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Статистика -->
+<div class="row g-4 mb-5">
+    <div class="col-md-4">
+        <div class="stat-card text-center p-4">
+            <i class="fas fa-procedures fa-3x text-primary mb-3"></i>
+            <h3 class="mb-2">{{ total_patients }}</h3>
+            <p class="text-muted mb-0">Пациентов на лечении</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card text-center p-4">
+            <i class="fas fa-user-md fa-3x text-success mb-3"></i>
+            <h3 class="mb-2">{{ total_doctors }}</h3>
+            <p class="text-muted mb-0">Квалифицированных врачей</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card text-center p-4">
+            <i class="fas fa-bed fa-3x text-info mb-3"></i>
+            <h3 class="mb-2">{{ total_beds }}</h3>
+            <p class="text-muted mb-0">Коек в стационаре</p>
+        </div>
+    </div>
+</div>
+
+<!-- Новости больницы -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2 class="mb-4">
+            <i class="fas fa-newspaper me-2 text-primary"></i>Новости больницы
+        </h2>
+    </div>
+    <div class="col-md-4 text-end">
+        {% if current_user.is_authenticated and current_user.role == 'admin' %}
+            <a href="{{ url_for('add_news') }}" class="btn btn-primary">
+                <i class="fas fa-plus-circle me-2"></i>Добавить новость
+            </a>
+        {% endif %}
+    </div>
+</div>
+
+{% if news %}
+<div class="row g-4">
+    {% for item in news %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card news-card h-100">
+            {% if item.image_url %}
+            <img src="{{ item.image_url }}" class="card-img-top" alt="{{ item.title }}" style="height: 200px; object-fit: cover;">
+            {% else %}
+            <div class="card-img-top bg-light text-center py-5" style="height: 200px;">
+                <i class="fas fa-hospital fa-4x text-muted"></i>
+            </div>
+            {% endif %}
+            <div class="card-body">
+                <div class="mb-2 text-muted small">
+                    <i class="fas fa-calendar-alt me-1"></i>
+                    {{ item.created_at.strftime('%d.%m.%Y') }}
+                    <span class="ms-3">
+                        <i class="fas fa-user me-1"></i>
+                        {{ item.author.full_name if item.author else 'Администрация' }}
+                    </span>
+                </div>
+                <h5 class="card-title">{{ item.title }}</h5>
+                <p class="card-text">{{ item.short_content(120) }}</p>
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <a href="{{ url_for('view_news', news_id=item.id) }}" class="btn btn-outline-primary btn-sm">
+                        Читать далее <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                    {% if current_user.is_authenticated and current_user.role == 'admin' %}
+                    <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteModal{{ item.id }}">
+                        <i class="fas fa-trash-alt me-1"></i>Удалить
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно подтверждения удаления для каждой новости -->
+    {% if current_user.is_authenticated and current_user.role == 'admin' %}
+    <div class="modal fade" id="deleteModal{{ item.id }}" tabindex="-1" aria-labelledby="deleteModalLabel{{ item.id }}" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteModalLabel{{ item.id }}">
+                        <i class="fas fa-exclamation-triangle text-danger me-2"></i>Подтверждение удаления
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Вы уверены, что хотите удалить новость?</p>
+                    <p class="mb-0"><strong>{{ item.title }}</strong></p>
+                    <p class="text-muted small mt-2">Это действие невозможно отменить.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <form method="POST" action="{{ url_for('delete_news', news_id=item.id) }}" style="display: inline;">
+                        <button type="submit" class="btn btn-danger">Удалить</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info text-center py-5">
+    <i class="fas fa-info-circle fa-3x mb-3"></i>
+    <h5>Новостей пока нет</h5>
+    <p class="mb-0">Следите за обновлениями - скоро здесь появятся новости больницы</p>
+    {% if current_user.is_authenticated and current_user.role == 'admin' %}
+        <a href="{{ url_for('add_news') }}" class="btn btn-primary mt-3">Добавить первую новость</a>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- Полезная информация -->
+<div class="row mt-5">
+    <div class="col-12">
+        <div class="card bg-light">
+            <div class="card-body p-4">
+                <h4 class="mb-3"><i class="fas fa-info-circle me-2 text-primary"></i>Полезная информация</h4>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="d-flex mb-3">
+                            <i class="fas fa-clock fa-2x text-primary me-3"></i>
+                            <div>
+                                <h6 class="mb-1">Часы работы</h6>
+                                <p class="text-muted mb-0">Пн-Пт: 8:00 - 20:00<br>Сб-Вс: 9:00 - 15:00</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="d-flex mb-3">
+                            <i class="fas fa-phone fa-2x text-primary me-3"></i>
+                            <div>
+                                <h6 class="mb-1">Контактный телефон</h6>
+                                <p class="text-muted mb-0">+7 (495) 123-45-67<br>Горячая линия: 8-800-123-45-67</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="d-flex mb-3">
+                            <i class="fas fa-map-marker-alt fa-2x text-primary me-3"></i>
+                            <div>
+                                <h6 class="mb-1">Адрес</h6>
+                                <p class="text-muted mb-0">г. Москва, ул. Медицинская, д. 15</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.hero-section {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+
+.stat-card {
+    background: white;
+    border-radius: 15px;
+    transition: all 0.3s ease;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+}
+
+.news-card {
+    transition: all 0.3s ease;
+    border: none;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+}
+
+.news-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+}
+
+.news-card .card-img-top {
+    transition: transform 0.3s ease;
+}
+
+.news-card:hover .card-img-top {
+    transform: scale(1.05);
+}
+</style>
+{% endblock %}
