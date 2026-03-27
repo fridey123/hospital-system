@@ -7,10 +7,11 @@
         <nav aria-label="breadcrumb" class="mb-4">
             <ol class="breadcrumb">
                 <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Главная</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('news_list') }}">Новости</a></li>
                 <li class="breadcrumb-item active" aria-current="page">{{ news.title }}</li>
             </ol>
         </nav>
-        
+
         <div class="card">
             {% if news.image_url %}
             <img src="{{ news.image_url }}" class="card-img-top" alt="{{ news.title }}" style="max-height: 400px; object-fit: cover;">
@@ -21,6 +22,9 @@
                     <span class="ms-3">
                         <i class="fas fa-user me-2"></i>{{ news.author.full_name if news.author else 'Администрация' }}
                     </span>
+                    {% if not news.is_published %}
+                    <span class="badge bg-secondary ms-2">Скрыта</span>
+                    {% endif %}
                 </div>
                 <h1 class="card-title mb-4">{{ news.title }}</h1>
                 <div class="news-content" style="line-height: 1.8; font-size: 1.1rem;">
@@ -29,13 +33,18 @@
             </div>
             <div class="card-footer bg-white">
                 <div class="d-flex justify-content-between align-items-center">
-                    <a href="{{ url_for('index') }}" class="btn btn-outline-primary">
+                    <a href="{{ url_for('news_list') }}" class="btn btn-outline-primary">
                         <i class="fas fa-arrow-left me-2"></i>К списку новостей
                     </a>
-                    {% if current_user.is_authenticated and current_user.role == 'admin' %}
-                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
-                        <i class="fas fa-trash-alt me-2"></i>Удалить новость
-                    </button>
+                    {% if current_user.role == 'admin' %}
+                    <div>
+                        <a href="{{ url_for('edit_news', news_id=news.id) }}" class="btn btn-outline-warning me-2">
+                            <i class="fas fa-edit me-1"></i>Редактировать
+                        </a>
+                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                            <i class="fas fa-trash-alt me-1"></i>Удалить
+                        </button>
+                    </div>
                     {% endif %}
                 </div>
             </div>
@@ -43,21 +52,21 @@
     </div>
 </div>
 
-<!-- Модальное окно подтверждения удаления -->
-{% if current_user.is_authenticated and current_user.role == 'admin' %}
-<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
+<!-- Модальное окно удаления -->
+{% if current_user.role == 'admin' %}
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="deleteModalLabel">
-                    <i class="fas fa-exclamation-triangle text-danger me-2"></i>Подтверждение удаления
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Подтверждение удаления
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
                 <p>Вы уверены, что хотите удалить новость?</p>
                 <p class="mb-0"><strong>{{ news.title }}</strong></p>
-                <p class="text-muted small mt-2">Это действие невозможно отменить.</p>
+                <p class="text-danger small mt-3">Это действие нельзя отменить.</p>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>

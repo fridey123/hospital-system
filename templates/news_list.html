@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Новости больницы{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>
+        <i class="fas fa-newspaper me-2 text-primary"></i>Новости больницы
+    </h2>
+    {% if current_user.role == 'admin' %}
+    <div>
+        <a href="{{ url_for('add_news') }}" class="btn btn-primary">
+            <i class="fas fa-plus-circle me-2"></i>Добавить новость
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<div class="row">
+    {% if news %}
+        {% for item in news %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100 news-card">
+                {% if item.image_url %}
+                <img src="{{ item.image_url }}" class="card-img-top" alt="{{ item.title }}" style="height: 200px; object-fit: cover;">
+                {% else %}
+                <div class="card-img-top bg-light text-center py-5" style="height: 200px;">
+                    <i class="fas fa-hospital fa-4x text-muted"></i>
+                </div>
+                {% endif %}
+                <div class="card-body">
+                    <div class="mb-2 text-muted small">
+                        <i class="fas fa-calendar-alt me-1"></i>
+                        {{ item.created_at.strftime('%d.%m.%Y') }}
+                        <span class="ms-3">
+                            <i class="fas fa-user me-1"></i>
+                            {{ item.author.full_name if item.author else 'Администрация' }}
+                        </span>
+                        {% if not item.is_published %}
+                        <span class="badge bg-secondary ms-2">Скрыта</span>
+                        {% endif %}
+                    </div>
+                    <h5 class="card-title">{{ item.title }}</h5>
+                    <p class="card-text">{{ item.short_content(120) }}</p>
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <a href="{{ url_for('view_news', news_id=item.id) }}" class="btn btn-outline-primary btn-sm">
+                            Читать далее <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                        {% if current_user.role == 'admin' %}
+                        <div class="btn-group btn-group-sm">
+                            <a href="{{ url_for('edit_news', news_id=item.id) }}" class="btn btn-outline-warning" title="Редактировать">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ item.id }}" title="Удалить">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Модальное окно удаления -->
+        {% if current_user.role == 'admin' %}
+        <div class="modal fade" id="deleteModal{{ item.id }}" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title">
+                            <i class="fas fa-exclamation-triangle me-2"></i>Подтверждение удаления
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>Вы уверены, что хотите удалить новость?</p>
+                        <p class="mb-0"><strong>{{ item.title }}</strong></p>
+                        <p class="text-danger small mt-3">Это действие нельзя отменить.</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                        <form method="POST" action="{{ url_for('delete_news', news_id=item.id) }}" style="display: inline;">
+                            <button type="submit" class="btn btn-danger">Удалить</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+    {% else %}
+    <div class="col-12">
+        <div class="alert alert-info text-center py-5">
+            <i class="fas fa-info-circle fa-3x mb-3"></i>
+            <h5>Новостей пока нет</h5>
+            <p class="mb-0">Следите за обновлениями - скоро здесь появятся новости больницы</p>
+            {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('add_news') }}" class="btn btn-primary mt-3">Добавить первую новость</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.news-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    border: none;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+}
+.news-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+}
+</style>
+{% endblock %}

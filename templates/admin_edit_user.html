@@ -1,0 +1,426 @@
+{% extends "base.html" %}
+{% block title %}Редактирование сотрудника{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-warning text-dark">
+                <h4 class="mb-0">
+                    <i class="fas fa-edit me-2"></i>Редактирование: {{ user.full_name }}
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="editUserForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="full_name" class="form-label">
+                                    <i class="fas fa-user me-1 text-primary"></i>Полное имя *
+                                </label>
+                                <input type="text" class="form-control" id="full_name" name="full_name"
+                                       value="{{ user.full_name }}" required maxlength="30"
+                                       pattern="[А-Яа-яA-Za-z\s\-]+"
+                                       title="Только буквы, пробелы и дефис. Максимум 30 символов.">
+                                <div class="invalid-feedback" id="nameError"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="username" class="form-label">
+                                    <i class="fas fa-key me-1 text-primary"></i>Имя пользователя
+                                </label>
+                                <input type="text" class="form-control" value="{{ user.username }}" disabled>
+                                <small class="text-muted text-warning">
+                                    <i class="fas fa-info-circle me-1"></i>Имя пользователя изменить нельзя
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="employee_code" class="form-label">
+                                    <i class="fas fa-id-card me-1 text-primary"></i>Код сотрудника
+                                </label>
+                                <input type="text" class="form-control" value="{{ user.employee_code }}" disabled>
+                                <small class="text-muted text-warning">
+                                    <i class="fas fa-info-circle me-1"></i>Код сотрудника изменить нельзя
+                                </small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="new_password" class="form-label">
+                                    <i class="fas fa-lock me-1 text-primary"></i>Новый пароль
+                                </label>
+                                <input type="password" class="form-control" id="new_password" name="new_password"
+                                       maxlength="15" pattern="[a-zA-Z0-9_]+"
+                                       placeholder="Оставьте пустым, чтобы не менять">
+                                <div class="invalid-feedback" id="passwordError"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="email" class="form-label">
+                                    <i class="fas fa-envelope me-1 text-primary"></i>Email *
+                                </label>
+                                <input type="email" class="form-control" id="email" name="email"
+                                       value="{{ user.email or '' }}" required maxlength="30"
+                                       pattern="[a-zA-Z0-9._%+-]+@mail\.ru$"
+                                       title="Email должен заканчиваться на @mail.ru">
+                                <div class="invalid-feedback" id="emailError"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="phone" class="form-label">
+                                    <i class="fas fa-phone me-1 text-primary"></i>Телефон
+                                </label>
+                                <input type="tel" class="form-control" id="phone" name="phone"
+                                       value="{{ user.phone or '' }}"
+                                       placeholder="+7 (999) 123-45-67"
+                                       pattern="(\+7|8)[\s\-]?\(?[0-9]{3}\)?[\s\-]?[0-9]{3}[\s\-]?[0-9]{2}[\s\-]?[0-9]{2}"
+                                       title="Формат: +7 (999) 123-45-67">
+                                <div class="invalid-feedback" id="phoneError"></div>
+                                <div id="phone-hint-container"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="specialty" class="form-label">
+                                    <i class="fas fa-stethoscope me-1 text-primary"></i>Специальность
+                                </label>
+                                <input type="text" class="form-control" id="specialty" name="specialty"
+                                       value="{{ user.specialty or '' }}" maxlength="40"
+                                       pattern="[А-Яа-яA-Za-z\s\-]+"
+                                       title="Только буквы, пробелы и дефис. Максимум 40 символов.">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="role" class="form-label">
+                                    <i class="fas fa-user-tag me-1 text-primary"></i>Роль *
+                                </label>
+                                <select class="form-select" id="role" name="role" required onchange="toggleDepartmentFields()">
+                                    <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>👑 Администратор</option>
+                                    <option value="senior" {% if user.role == 'senior' %}selected{% endif %}>👨‍⚕️👑 Старший медперсонал (заведующий)</option>
+                                    <option value="middle" {% if user.role == 'middle' %}selected{% endif %}>👨‍⚕️ Врач</option>
+                                    <option value="junior" {% if user.role == 'junior' %}selected{% endif %}>🏥 Младший медперсонал</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Поле для руководимого отделения -->
+                    <div class="row" id="managed-department-row" style="display: {% if user.role == 'senior' %}block{% else %}none{% endif %};">
+                        <div class="col-md-12">
+                            <div class="mb-3">
+                                <label for="managed_department_id" class="form-label">
+                                    <i class="fas fa-building me-1 text-primary"></i>Руководимое отделение
+                                </label>
+                                <select class="form-select" id="managed_department_id" name="managed_department_id">
+                                    <option value="">-- Выберите отделение --</option>
+                                    {% for dept in departments %}
+                                    <option value="{{ dept.id }}" {% if user.managed_department_id == dept.id %}selected{% endif %}>
+                                        🏥 {{ dept.name }} ({{ dept.total_beds() }} коек)
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Поле для отделения работы -->
+                    <div class="row" id="work-department-row" style="display: {% if user.role in ['middle', 'junior'] %}block{% else %}none{% endif %};">
+                        <div class="col-md-12">
+                            <div class="mb-3">
+                                <label for="work_department_id" class="form-label">
+                                    <i class="fas fa-briefcase me-1 text-primary"></i>Отделение работы
+                                </label>
+                                <select class="form-select" id="work_department_id" name="work_department_id">
+                                    <option value="">-- Выберите отделение --</option>
+                                    {% for dept in departments %}
+                                    <option value="{{ dept.id }}" {% if user.work_department_id == dept.id %}selected{% endif %}>
+                                        🏥 {{ dept.name }} ({{ dept.total_beds() }} коек)
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning mt-3">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Внимание:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>Изменение роли может повлиять на доступ сотрудника</li>
+                            <li>Новый пароль будет установлен только если поле заполнено</li>
+                            <li>Email и телефон проверяются на уникальность</li>
+                        </ul>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{{ url_for('admin_users') }}" class="btn btn-secondary btn-lg">
+                            <i class="fas fa-arrow-left me-2"></i>Отмена
+                        </a>
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-save me-2"></i>Сохранить изменения
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleDepartmentFields() {
+    const role = document.getElementById('role').value;
+    const managedRow = document.getElementById('managed-department-row');
+    const workRow = document.getElementById('work-department-row');
+
+    managedRow.style.display = 'none';
+    workRow.style.display = 'none';
+
+    if (role === 'senior') {
+        managedRow.style.display = 'block';
+    } else if (role === 'middle' || role === 'junior') {
+        workRow.style.display = 'block';
+    }
+}
+
+// Валидация имени
+const nameInput = document.getElementById('full_name');
+nameInput.addEventListener('input', function() {
+    let value = this.value;
+    const nameRegex = /^[А-Яа-яA-Za-z\s\-]*$/;
+
+    if (!nameRegex.test(value)) {
+        this.value = value.replace(/[^А-Яа-яA-Za-z\s\-]/g, '');
+    }
+    if (this.value.length > 30) {
+        this.value = this.value.slice(0, 30);
+    }
+    if (this.value.length > 0 && /^[А-Яа-яA-Za-z\s\-]+$/.test(this.value)) {
+        this.classList.remove('is-invalid');
+        this.classList.add('is-valid');
+    } else if (this.value.length > 0) {
+        this.classList.remove('is-valid');
+        this.classList.add('is-invalid');
+        document.getElementById('nameError').textContent = 'Имя может содержать только буквы, пробелы и дефис';
+    } else {
+        this.classList.remove('is-invalid', 'is-valid');
+    }
+});
+
+// Валидация email
+const emailInput = document.getElementById('email');
+emailInput.addEventListener('input', function() {
+    let value = this.value;
+    if (value.length > 30) {
+        this.value = value.slice(0, 30);
+    }
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@mail\.ru$/;
+    if (this.value.length > 0 && emailRegex.test(this.value)) {
+        this.classList.remove('is-invalid');
+        this.classList.add('is-valid');
+    } else if (this.value.length > 0) {
+        this.classList.remove('is-valid');
+        this.classList.add('is-invalid');
+        document.getElementById('emailError').textContent = 'Email должен заканчиваться на @mail.ru';
+    } else {
+        this.classList.remove('is-invalid', 'is-valid');
+    }
+});
+
+// Валидация телефона
+const phoneInput = document.getElementById('phone');
+let phoneTimeout = null;
+
+phoneInput.addEventListener('input', function() {
+    let value = this.value.replace(/\D/g, '');
+
+    if (value.length > 0) {
+        if (value.startsWith('7') || value.startsWith('8')) {
+            if (value.length === 1) {
+                this.value = '+' + value;
+            } else if (value.length === 2) {
+                this.value = '+' + value[0] + ' (' + value[1];
+            } else if (value.length <= 5) {
+                this.value = '+' + value[0] + ' (' + value.slice(1);
+            } else if (value.length <= 8) {
+                this.value = '+' + value[0] + ' (' + value.slice(1, 4) + ') ' + value.slice(4);
+            } else if (value.length <= 10) {
+                this.value = '+' + value[0] + ' (' + value.slice(1, 4) + ') ' + value.slice(4, 7) + '-' + value.slice(7);
+            } else {
+                this.value = '+' + value[0] + ' (' + value.slice(1, 4) + ') ' + value.slice(4, 7) + '-' + value.slice(7, 9) + '-' + value.slice(9, 11);
+            }
+        } else {
+            this.value = value;
+        }
+    }
+
+    const phoneRegex = /^(\+7|8)[\s\-]?\(?[0-9]{3}\)?[\s\-]?[0-9]{3}[\s\-]?[0-9]{2}[\s\-]?[0-9]{2}$/;
+    if (this.value && phoneRegex.test(this.value)) {
+        this.classList.remove('is-invalid');
+        this.classList.add('is-valid');
+    } else if (this.value) {
+        this.classList.remove('is-valid');
+        this.classList.add('is-invalid');
+        document.getElementById('phoneError').textContent = 'Неверный формат телефона';
+    } else {
+        this.classList.remove('is-invalid', 'is-valid');
+    }
+
+    // Проверка уникальности телефона
+    if (phoneTimeout) clearTimeout(phoneTimeout);
+    const phoneValue = this.value;
+    const userId = {{ user.id }};
+    if (phoneValue && phoneRegex.test(phoneValue)) {
+        phoneTimeout = setTimeout(async () => {
+            try {
+                const response = await fetch(`/check-phone-unique?phone=${encodeURIComponent(phoneValue)}&user_id=${userId}`);
+                const data = await response.json();
+
+                let phoneHint = document.getElementById('phone-hint');
+                if (!data.unique) {
+                    if (!phoneHint) {
+                        const hint = document.createElement('small');
+                        hint.id = 'phone-hint';
+                        hint.className = 'form-text text-danger mt-1';
+                        hint.innerHTML = '<i class="fas fa-exclamation-circle me-1"></i>Этот телефон уже используется!';
+                        this.parentNode.appendChild(hint);
+                    } else {
+                        phoneHint.style.display = 'block';
+                    }
+                    this.classList.add('is-invalid');
+                    this.classList.remove('is-valid');
+                } else {
+                    if (phoneHint) phoneHint.style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Ошибка проверки телефона:', error);
+            }
+        }, 500);
+    } else {
+        const phoneHint = document.getElementById('phone-hint');
+        if (phoneHint) phoneHint.style.display = 'none';
+    }
+});
+
+// Валидация пароля
+const passwordInput = document.getElementById('new_password');
+passwordInput.addEventListener('input', function() {
+    let value = this.value;
+    const passwordRegex = /^[a-zA-Z0-9_]*$/;
+
+    if (!passwordRegex.test(value)) {
+        this.value = value.replace(/[^a-zA-Z0-9_]/g, '');
+    }
+    if (this.value.length > 15) {
+        this.value = this.value.slice(0, 15);
+    }
+    if (this.value.length > 0 && !/^[a-zA-Z0-9_]+$/.test(this.value)) {
+        this.classList.add('is-invalid');
+        document.getElementById('passwordError').textContent = 'Только латинские буквы, цифры и _';
+    } else if (this.value.length > 0) {
+        this.classList.remove('is-invalid');
+        this.classList.add('is-valid');
+    } else {
+        this.classList.remove('is-invalid', 'is-valid');
+    }
+});
+
+// Валидация формы
+document.getElementById('editUserForm').addEventListener('submit', function(e) {
+    let isValid = true;
+
+    const name = nameInput.value.trim();
+    if (!name || name.length > 30 || !/^[А-Яа-яA-Za-z\s\-]+$/.test(name)) {
+        nameInput.classList.add('is-invalid');
+        isValid = false;
+    }
+
+    const email = emailInput.value.trim();
+    if (!email || !/^[a-zA-Z0-9._%+-]+@mail\.ru$/.test(email) || email.length > 30) {
+        emailInput.classList.add('is-invalid');
+        isValid = false;
+    }
+
+    const phone = phoneInput.value.trim();
+    const phoneRegex = /^(\+7|8)[\s\-]?\(?[0-9]{3}\)?[\s\-]?[0-9]{3}[\s\-]?[0-9]{2}[\s\-]?[0-9]{2}$/;
+    if (phone && !phoneRegex.test(phone)) {
+        phoneInput.classList.add('is-invalid');
+        isValid = false;
+    }
+
+    const newPassword = passwordInput.value;
+    if (newPassword && (!/^[a-zA-Z0-9_]+$/.test(newPassword) || newPassword.length > 15)) {
+        passwordInput.classList.add('is-invalid');
+        isValid = false;
+    }
+
+    const role = document.getElementById('role').value;
+    if (role === 'senior') {
+        const deptSelect = document.getElementById('managed_department_id');
+        if (!deptSelect.value) {
+            deptSelect.classList.add('is-invalid');
+            isValid = false;
+        }
+    }
+    if (role === 'middle' || role === 'junior') {
+        const workDeptSelect = document.getElementById('work_department_id');
+        if (!workDeptSelect.value) {
+            workDeptSelect.classList.add('is-invalid');
+            isValid = false;
+        }
+    }
+
+    if (!isValid) {
+        e.preventDefault();
+    }
+});
+
+// Инициализация
+document.addEventListener('DOMContentLoaded', function() {
+    toggleDepartmentFields();
+});
+</script>
+
+<style>
+.form-control:focus, .form-select:focus {
+    border-color: #4361ee;
+    box-shadow: 0 0 0 0.2rem rgba(67, 97, 238, 0.25);
+}
+.card {
+    border: none;
+    border-radius: 15px;
+    overflow: hidden;
+}
+.form-control.is-valid {
+    border-color: #28a745;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3e%3cpath fill='%2328a745' d='M2.3 6.73L.6 4.53c-.4-1.04.46-1.4 1.1-.8l1.1 1.4 3.4-3.8c.6-.63 1.6-.27 1.2.7l-4 4.6c-.43.5-.8.4-1.1.1z'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right calc(0.375em + 0.1875rem) center;
+    background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+}
+.form-control.is-invalid {
+    border-color: #dc3545;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linecap='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23dc3545' stroke='none'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right calc(0.375em + 0.1875rem) center;
+    background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+}
+#phone {
+    font-family: monospace;
+}
+</style>
+{% endblock %}

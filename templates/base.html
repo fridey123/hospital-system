@@ -12,10 +12,89 @@
         body {
             font-family: 'Inter', sans-serif;
         }
+
+        /* Компактная навигация */
+        .navbar-nav .nav-link {
+            padding: 0.5rem 0.75rem;
+            font-size: 0.9rem;
+        }
+
+        .navbar-brand {
+            font-size: 1.3rem;
+        }
+
+        /* Стили для выпадающих меню */
+        .dropdown-menu {
+            font-size: 0.9rem;
+            border: none;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-radius: 10px;
+        }
+
+        .dropdown-item {
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+        }
+
+        .dropdown-item i {
+            width: 20px;
+            margin-right: 8px;
+        }
+
+        .dropdown-divider {
+            margin: 0.3rem 0;
+        }
+
+        /* Стили для уведомлений */
+        .dropdown-notifications {
+            width: 350px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .notification-item {
+            transition: all 0.2s ease;
+        }
+
+        .notification-item:hover {
+            background-color: #f8f9ff;
+        }
+
+        .notification-badge {
+            font-size: 0.7rem;
+            position: absolute;
+            top: 0;
+            right: 0;
+            transform: translate(50%, -25%);
+        }
+
+        /* Адаптивность */
+        @media (max-width: 992px) {
+            .navbar-nav .nav-link {
+                padding: 0.5rem 0.5rem;
+                font-size: 0.85rem;
+            }
+            .dropdown-notifications {
+                width: 300px;
+            }
+        }
+
+        /* Анимация для колокольчика */
+        @keyframes bellRing {
+            0% { transform: rotate(0); }
+            25% { transform: rotate(15deg); }
+            50% { transform: rotate(-15deg); }
+            75% { transform: rotate(5deg); }
+            100% { transform: rotate(0); }
+        }
+
+        .fa-bell.has-notifications {
+            animation: bellRing 0.5s ease;
+        }
     </style>
 </head>
 <body>
-    <!-- Современная навигация -->
+    <!-- Современная компактная навигация -->
     <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
         <div class="container">
             <a class="navbar-brand" href="{{ url_for('index') }}">
@@ -27,43 +106,140 @@
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto">
                     {% if current_user.is_authenticated %}
+                        <!-- Панель -->
                         <li class="nav-item">
                             <a class="nav-link" href="{{ url_for('dashboard') }}">
                                 <i class="fas fa-tachometer-alt"></i> Панель
                             </a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('patients') }}">
+
+                        <!-- Пациенты и история -->
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="patientsDropdown" role="button" data-bs-toggle="dropdown">
                                 <i class="fas fa-users"></i> Пациенты
                             </a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="{{ url_for('patients') }}">
+                                    <i class="fas fa-user-injured"></i> Активные пациенты
+                                </a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('discharged_patients') }}">
+                                    <i class="fas fa-history"></i> История выписанных
+                                </a></li>
+                            </ul>
                         </li>
+
+                        <!-- Палаты -->
                         <li class="nav-item">
                             <a class="nav-link" href="{{ url_for('wards') }}">
                                 <i class="fas fa-hospital-user"></i> Палаты
                             </a>
                         </li>
+
+                        <!-- Медикаменты -->
                         <li class="nav-item">
                             <a class="nav-link" href="{{ url_for('medicines') }}">
                                 <i class="fas fa-pills"></i> Медикаменты
                             </a>
                         </li>
+
+                        <!-- Новости -->
                         <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('medicines_by_department') }}">
-                                <i class="fas fa-building"></i> По отделениям
+                            <a class="nav-link" href="{{ url_for('news_list') }}">
+                                <i class="fas fa-newspaper"></i> Новости
                             </a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('search') }}">
+
+                        <!-- Поиск -->
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="searchDropdown" role="button" data-bs-toggle="dropdown">
                                 <i class="fas fa-search"></i> Поиск
                             </a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="{{ url_for('search') }}">
+                                    <i class="fas fa-user-injured"></i> Активные пациенты
+                                </a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('search_discharged') }}">
+                                    <i class="fas fa-history"></i> Выписанные пациенты
+                                </a></li>
+                            </ul>
                         </li>
+
+                        <!-- Админ-панель (только для администратора) -->
+                        {% if current_user.role == 'admin' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('admin_users') }}">
+                                <i class="fas fa-user-cog"></i> Персонал
+                            </a>
+                        </li>
+                        {% endif %}
+
+                        <!-- Уведомления -->
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="notificationsDropdown" role="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-bell {% if unread_notifications_count > 0 %}has-notifications{% endif %}"></i>
+                                {% if unread_notifications_count > 0 %}
+                                <span class="badge bg-danger rounded-pill notification-badge" id="notification-badge">
+                                    {{ unread_notifications_count }}
+                                </span>
+                                {% endif %}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end dropdown-notifications" id="notifications-menu">
+                                <li class="dropdown-header bg-light">
+                                    <strong><i class="fas fa-bell me-1"></i>Последние поступления</strong>
+                                    <span class="badge bg-secondary ms-2">{{ recent_patients|length }}</span>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                {% if recent_patients %}
+                                    {% for patient in recent_patients %}
+                                    <li>
+                                        <a class="dropdown-item notification-item" href="{{ url_for('patient_detail', patient_id=patient.id) }}">
+                                            <div class="d-flex align-items-start">
+                                                <div class="flex-shrink-0">
+                                                    <i class="fas fa-user-injured text-primary mt-1"></i>
+                                                </div>
+                                                <div class="flex-grow-1 ms-3">
+                                                    <strong>{{ patient.full_name() }}</strong>
+                                                    <br>
+                                                    <small class="text-muted">
+                                                        <i class="fas fa-calendar-alt me-1"></i>
+                                                        {{ patient.admission_date.strftime('%d.%m.%Y %H:%M') if patient.admission_date else '—' }}
+                                                    </small>
+                                                    <br>
+                                                    <small class="text-muted">
+                                                        <i class="fas fa-stethoscope me-1"></i>
+                                                        {{ patient.diagnosis[:40] }}{% if patient.diagnosis|length > 40 %}...{% endif %}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    {% endfor %}
+                                    <li class="text-center py-2">
+                                        <a class="dropdown-item text-primary" href="{{ url_for('patients') }}">
+                                            <i class="fas fa-arrow-right me-1"></i>Все активные пациенты
+                                        </a>
+                                    </li>
+                                {% else %}
+                                    <li class="text-center py-4">
+                                        <i class="fas fa-inbox fa-2x text-muted mb-2"></i>
+                                        <p class="text-muted mb-0">Нет новых поступлений</p>
+                                    </li>
+                                {% endif %}
+                            </ul>
+                        </li>
+
+                        <!-- Профиль пользователя -->
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
-                                <i class="fas fa-user-md"></i> {{ current_user.full_name }}
+                                <i class="fas fa-user-circle"></i> {{ current_user.full_name.split()[0] }}
                             </a>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 <li><a class="dropdown-item" href="{{ url_for('profile') }}">
                                     <i class="fas fa-id-card"></i> Профиль
+                                </a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('change_password') }}">
+                                    <i class="fas fa-key"></i> Сменить пароль
                                 </a></li>
                                 <li><hr class="dropdown-divider"></li>
                                 <li><a class="dropdown-item" href="{{ url_for('logout') }}">
@@ -78,7 +254,7 @@
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link btn btn-outline-light ms-2" href="{{ url_for('register') }}">
+                            <a class="nav-link" href="{{ url_for('register') }}">
                                 <i class="fas fa-user-plus"></i> Регистрация
                             </a>
                         </li>
@@ -100,7 +276,7 @@
                 {% endfor %}
             {% endif %}
         {% endwith %}
-        
+
         <div class="main-content">
             {% block content %}{% endblock %}
         </div>
@@ -113,7 +289,7 @@
         setTimeout(function() {
             $('.alert').fadeOut('slow');
         }, 5000);
-        
+
         // Добавляем анимацию для карточек
         $(document).ready(function() {
             $('.stat-card').hover(function() {
@@ -122,7 +298,52 @@
                 $(this).find('i').removeClass('fa-beat');
             });
         });
+
+        // Подсветка уведомлений
+        {% if unread_notifications_count > 0 %}
+        $(document).ready(function() {
+            // Добавляем класс для анимации при загрузке
+            $('.fa-bell').addClass('has-notifications');
+            // Убираем класс через 1 секунду
+            setTimeout(function() {
+                $('.fa-bell').removeClass('has-notifications');
+            }, 1000);
+        });
+        {% endif %}
     </script>
+    <script>
+    // Отметка уведомлений как прочитанных при открытии меню
+    document.addEventListener('DOMContentLoaded', function() {
+        const notificationsDropdown = document.getElementById('notificationsDropdown');
+        const menuElement = notificationsDropdown?.parentElement;
+
+        if (menuElement) {
+            menuElement.addEventListener('show.bs.dropdown', function() {
+                // Когда пользователь открывает меню уведомлений
+                const badge = document.getElementById('notification-badge');
+                if (badge && badge.innerText !== '0') {
+                    // Отправляем запрос на сервер, чтобы отметить уведомления как прочитанные
+                    fetch('/mark-notifications-read', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            // Скрываем красный кружок
+                            badge.style.display = 'none';
+                            // Обновляем текст
+                            badge.innerText = '0';
+                        }
+                    })
+                    .catch(error => console.error('Ошибка:', error));
+                }
+            });
+        }
+    });
+</script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

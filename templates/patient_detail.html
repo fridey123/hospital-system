@@ -14,7 +14,7 @@
                         <a href="{{ url_for('patients') }}" class="btn btn-light btn-sm me-2">
                             <i class="fas fa-arrow-left me-1"></i>К списку пациентов
                         </a>
-                        {% if current_user.role in ['admin', 'senior'] %}
+                        {% if current_user.role in ['admin', 'senior'] and not patient.discharge_date %}
                         <a href="{{ url_for('edit_patient', patient_id=patient.id) }}" class="btn btn-warning btn-sm">
                             <i class="fas fa-edit me-1"></i>Редактировать
                         </a>
@@ -33,23 +33,23 @@
                                 <table class="table table-bordered">
                                     <tr>
                                         <th width="35%">ФИО</th>
-                                        <td><strong>{{ patient.full_name() }}</strong></td>
+                                        <td><strong>{{ patient.full_name() }}</strong>|
                                     </tr>
                                     <tr>
                                         <th>Дата рождения</th>
-                                        <td>{{ patient.birth_date.strftime('%d.%m.%Y') if patient.birth_date else '—' }}</td>
+                                        <td>{{ patient.birth_date.strftime('%d.%m.%Y') if patient.birth_date else '—' }}|
                                     </tr>
                                     <tr>
                                         <th>Возраст</th>
-                                        <td>{{ patient.age() if patient.age() else '—' }} лет</td>
+                                        <td>{{ patient.age() if patient.age() else '—' }} лет|
                                     </tr>
                                     <tr>
                                         <th>Диагноз</th>
-                                        <td><span class="badge bg-info text-dark" style="font-size: 0.9rem; padding: 6px 12px;">{{ patient.diagnosis }}</span></td>
+                                        <td><span class="badge bg-info text-dark" style="font-size: 0.9rem; padding: 6px 12px;">{{ patient.diagnosis }}</span>|
                                     </tr>
                                     <tr>
                                         <th>Дата поступления</th>
-                                        <td>{{ patient.admission_date.strftime('%d.%m.%Y %H:%M') if patient.admission_date else patient.admission_date }}</td>
+                                        <td>{{ patient.admission_date.strftime('%d.%m.%Y %H:%M') if patient.admission_date else patient.admission_date }}|
                                     </tr>
                                     <tr>
                                         <th>Палата</th>
@@ -61,8 +61,7 @@
                                             {% else %}
                                             <span class="text-muted">Не назначена</span>
                                             {% endif %}
-                                        </td>
-                                    </tr>
+                                         </tr>
                                     <tr>
                                         <th>Лечащий врач</th>
                                         <td>
@@ -70,11 +69,11 @@
                                             <div class="d-flex align-items-center">
                                                 <div class="avatar-sm me-2">
                                                     {% if patient.doctor.avatar %}
-                                                    <img src="{{ url_for('static', filename='uploads/avatars/' + patient.doctor.avatar) }}" 
-                                                         class="rounded-circle" 
+                                                    <img src="{{ url_for('static', filename='uploads/avatars/' + patient.doctor.avatar) }}"
+                                                         class="rounded-circle"
                                                          style="width: 40px; height: 40px; object-fit: cover;">
                                                     {% else %}
-                                                    <div class="bg-primary rounded-circle d-inline-flex align-items-center justify-content-center" 
+                                                    <div class="bg-primary rounded-circle d-inline-flex align-items-center justify-content-center"
                                                          style="width: 40px; height: 40px;">
                                                         <i class="fas fa-user-md text-white"></i>
                                                     </div>
@@ -88,23 +87,26 @@
                                             {% else %}
                                             <span class="text-muted">Не назначен</span>
                                             {% endif %}
-                                        </td>
-                                    </tr>
-                                </table>
+                                         </tr>
+                                 </table>
                             </div>
                         </div>
                     </div>
-                    
+
                     <div class="col-md-6">
+                        <!-- Блок лекарств -->
                         <div class="card mb-3">
                             <div class="card-header bg-light">
                                 <h5 class="mb-0"><i class="fas fa-pills me-2"></i>Назначенные лекарства</h5>
                             </div>
                             <div class="card-body">
-                                <form method="POST" action="{{ url_for('add_medication', patient_id=patient.id) }}" class="mb-3">
+                                <!-- Форма добавления лекарства - показываем только для активных пациентов -->
+                                {% if not patient.discharge_date and current_user.role in ['admin', 'senior', 'middle'] %}
+                                <form method="POST" action="{{ url_for('add_medication', patient_id=patient.id) }}" class="mb-4 p-3 bg-light rounded">
+                                    <h6 class="mb-3"><i class="fas fa-plus-circle me-1 text-success"></i>Добавить новое лекарство</h6>
                                     <div class="row g-2">
                                         <div class="col-md-4">
-                                            <input type="text" class="form-control form-control-sm" name="name" placeholder="Название" required>
+                                            <input type="text" class="form-control form-control-sm" name="name" placeholder="Название *" required>
                                         </div>
                                         <div class="col-md-3">
                                             <input type="text" class="form-control form-control-sm" name="dosage" placeholder="Дозировка">
@@ -113,16 +115,28 @@
                                             <input type="text" class="form-control form-control-sm" name="frequency" placeholder="Частота">
                                         </div>
                                         <div class="col-md-2">
-                                            <button type="submit" class="btn btn-primary btn-sm w-100">
-                                                <i class="fas fa-plus"></i>
+                                            <button type="submit" class="btn btn-success btn-sm w-100">
+                                                <i class="fas fa-plus"></i> Добавить
                                             </button>
                                         </div>
                                     </div>
                                     <div class="mt-2">
-                                        <textarea class="form-control form-control-sm" name="notes" rows="2" placeholder="Примечания"></textarea>
+                                        <textarea class="form-control form-control-sm" name="notes" rows="2" placeholder="Примечания (способ применения, особые указания)"></textarea>
                                     </div>
                                 </form>
-                                
+                                {% elif patient.discharge_date %}
+                                <div class="alert alert-secondary mb-3">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <strong>Пациент выписан {{ patient.discharge_date.strftime('%d.%m.%Y') }}</strong><br>
+                                    <small>Назначение новых лекарств недоступно для выписанных пациентов</small>
+                                </div>
+                                {% elif current_user.role == 'junior' %}
+                                <div class="alert alert-info mb-3">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <strong>Назначение лекарств доступно только врачам и старшему медперсоналу</strong>
+                                </div>
+                                {% endif %}
+
                                 {% if patient.medications %}
                                 <div class="table-responsive">
                                     <table class="table table-sm table-hover">
@@ -132,26 +146,115 @@
                                                 <th>Дозировка</th>
                                                 <th>Частота</th>
                                                 <th>Примечания</th>
-                                            </tr>
+                                                {% if not patient.discharge_date and current_user.role in ['admin', 'senior', 'middle'] %}
+                                                <th style="width: 100px;">Действия</th>
+                                                {% endif %}
+                                             </tr>
                                         </thead>
                                         <tbody>
                                             {% for med in patient.medications %}
-                                            <tr>
-                                                <td><strong>{{ med.name }}</strong></td>
-                                                <td>{{ med.dosage or '—' }}</td>
-                                                <td>{{ med.frequency or '—' }}</td>
-                                                <td><small class="text-muted">{{ med.notes or '—' }}</small></td>
-                                            </tr>
+                                            <tr id="med-row-{{ med.id }}">
+                                                <td class="align-middle">
+                                                    <strong>{{ med.name }}</strong>
+                                                 </td>
+                                                <td class="align-middle">{{ med.dosage or '—' }}</td>
+                                                <td class="align-middle">{{ med.frequency or '—' }}</td>
+                                                <td class="align-middle"><small class="text-muted">{{ med.notes or '—' }}</small></td>
+                                                {% if not patient.discharge_date and current_user.role in ['admin', 'senior', 'middle'] %}
+                                                <td class="align-middle">
+                                                    <div class="btn-group btn-group-sm">
+                                                        <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editModal{{ med.id }}" title="Редактировать">
+                                                            <i class="fas fa-edit"></i>
+                                                        </button>
+                                                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ med.id }}" title="Удалить">
+                                                            <i class="fas fa-trash-alt"></i>
+                                                        </button>
+                                                    </div>
+
+                                                    <!-- Модальное окно редактирования -->
+                                                    <div class="modal fade" id="editModal{{ med.id }}" tabindex="-1">
+                                                        <div class="modal-dialog modal-dialog-centered">
+                                                            <div class="modal-content">
+                                                                <form method="POST" action="{{ url_for('edit_medication', medication_id=med.id) }}">
+                                                                    <div class="modal-header bg-primary text-white">
+                                                                        <h5 class="modal-title">
+                                                                            <i class="fas fa-edit me-2"></i>Редактировать лекарство
+                                                                        </h5>
+                                                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                                                    </div>
+                                                                    <div class="modal-body">
+                                                                        <div class="mb-3">
+                                                                            <label for="name_{{ med.id }}" class="form-label">Название *</label>
+                                                                            <input type="text" class="form-control" id="name_{{ med.id }}" name="name" value="{{ med.name }}" required>
+                                                                        </div>
+                                                                        <div class="mb-3">
+                                                                            <label for="dosage_{{ med.id }}" class="form-label">Дозировка</label>
+                                                                            <input type="text" class="form-control" id="dosage_{{ med.id }}" name="dosage" value="{{ med.dosage or '' }}">
+                                                                            <small class="text-muted">Например: 500мг, 1 таблетка</small>
+                                                                        </div>
+                                                                        <div class="mb-3">
+                                                                            <label for="frequency_{{ med.id }}" class="form-label">Частота приема</label>
+                                                                            <input type="text" class="form-control" id="frequency_{{ med.id }}" name="frequency" value="{{ med.frequency or '' }}">
+                                                                            <small class="text-muted">Например: 2 раза в день, после еды</small>
+                                                                        </div>
+                                                                        <div class="mb-3">
+                                                                            <label for="notes_{{ med.id }}" class="form-label">Примечания</label>
+                                                                            <textarea class="form-control" id="notes_{{ med.id }}" name="notes" rows="2">{{ med.notes or '' }}</textarea>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="modal-footer">
+                                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                                                                        <button type="submit" class="btn btn-primary">Сохранить</button>
+                                                                    </div>
+                                                                </form>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Модальное окно удаления -->
+                                                    <div class="modal fade" id="deleteModal{{ med.id }}" tabindex="-1">
+                                                        <div class="modal-dialog modal-dialog-centered">
+                                                            <div class="modal-content">
+                                                                <div class="modal-header bg-danger text-white">
+                                                                    <h5 class="modal-title">
+                                                                        <i class="fas fa-exclamation-triangle me-2"></i>Подтверждение удаления
+                                                                    </h5>
+                                                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                                                </div>
+                                                                <div class="modal-body">
+                                                                    <p>Вы уверены, что хотите удалить лекарство?</p>
+                                                                    <p class="mb-0"><strong>{{ med.name }}</strong> ({{ med.dosage or 'без дозировки' }})</p>
+                                                                    <p class="text-danger small mt-3">Это действие нельзя отменить.</p>
+                                                                </div>
+                                                                <div class="modal-footer">
+                                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                                                                    <form method="POST" action="{{ url_for('delete_medication', medication_id=med.id) }}" style="display: inline;">
+                                                                        <button type="submit" class="btn btn-danger">Удалить</button>
+                                                                    </form>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                 </td>
+                                                {% endif %}
+                                             </tr>
                                             {% endfor %}
                                         </tbody>
-                                    </table>
+                                     </table>
                                 </div>
                                 {% else %}
-                                <p class="text-muted text-center mb-0">Лекарства не назначены</p>
+                                <div class="text-center py-4">
+                                    <i class="fas fa-pills fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted mb-0">Лекарства не назначены</p>
+                                    {% if not patient.discharge_date and current_user.role in ['admin', 'senior', 'middle'] %}
+                                    <small class="text-muted">Используйте форму выше чтобы назначить лекарство</small>
+                                    {% endif %}
+                                </div>
                                 {% endif %}
                             </div>
                         </div>
-                        
+
+                        <!-- Блок истории -->
                         <div class="card">
                             <div class="card-header bg-light">
                                 <h5 class="mb-0"><i class="fas fa-clock me-2"></i>История</h5>
@@ -177,11 +280,18 @@
                         </div>
                     </div>
                 </div>
-                
+
                 <div class="mt-3 d-flex gap-2">
+                    {% if not patient.discharge_date and current_user.role in ['admin', 'senior', 'middle'] %}
                     <a href="{{ url_for('discharge', patient_id=patient.id) }}" class="btn btn-warning">
                         <i class="fas fa-sign-out-alt me-2"></i>Выписка пациента
                     </a>
+                    {% elif patient.discharge_date %}
+                    <div class="alert alert-success mb-0">
+                        <i class="fas fa-check-circle me-2"></i>
+                        Пациент выписан {{ patient.discharge_date.strftime('%d.%m.%Y') }}
+                    </div>
+                    {% endif %}
                     <a href="{{ url_for('print_report', patient_id=patient.id) }}" class="btn btn-secondary" target="_blank">
                         <i class="fas fa-print me-2"></i>Печать карты
                     </a>
@@ -213,6 +323,16 @@
 .table-bordered th {
     background-color: #f8f9fa;
     width: 35%;
+}
+.btn-group .btn {
+    margin: 0 2px;
+    border-radius: 6px;
+}
+.modal-header .btn-close {
+    filter: brightness(0) invert(1);
+}
+.bg-light {
+    background-color: #f8f9fa !important;
 }
 </style>
 {% endblock %}

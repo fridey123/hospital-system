@@ -4,7 +4,7 @@
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-md-10">
-        <div class="card">
+        <div class="card shadow">
             <div class="card-header bg-warning text-dark">
                 <div class="d-flex justify-content-between align-items-center">
                     <h4 class="mb-0">
@@ -36,20 +36,41 @@
                         <div class="col-md-6 mb-3">
                             <label for="birth_date" class="form-label">Дата рождения</label>
                             <input type="date" class="form-control" id="birth_date" name="birth_date" 
-                                   value="{{ patient.birth_date.strftime('%Y-%m-%d') if patient.birth_date else '' }}">
+                                   value="{{ patient.birth_date.strftime('%Y-%m-%d') if patient.birth_date else '' }}"
+                                   min="1900-01-01" max="2026-12-31">
+                            <small class="text-muted">Допустимый диапазон: 1900-2026</small>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label for="doctor_id" class="form-label">Лечащий врач</label>
                             <select class="form-select" id="doctor_id" name="doctor_id">
                                 <option value="">-- Не назначен --</option>
+                                {% if current_user.role == 'senior' %}
+                                <option value="self" {% if patient.doctor_id == current_user.id %}selected{% endif %}>
+                                    👨‍⚕️👑 {{ current_user.full_name }} (я, старший медперсонал)
+                                </option>
+                                {% endif %}
+                                <option disabled>────────── Врачи ──────────</option>
                                 {% if doctors %}
                                     {% for doctor in doctors %}
-                                    <option value="{{ doctor.id }}" {% if patient.doctor_id == doctor.id %}selected{% endif %}>
-                                        👨‍⚕️ {{ doctor.full_name }} ({{ doctor.specialty or 'врач' }})
-                                    </option>
+                                        {% if current_user.role == 'admin' or doctor.id != current_user.id %}
+                                        <option value="{{ doctor.id }}" {% if patient.doctor_id == doctor.id %}selected{% endif %}>
+                                            {% if doctor.role == 'senior' %}👨‍⚕️👑{% else %}👨‍⚕️{% endif %} 
+                                            {{ doctor.full_name }} ({{ doctor.specialty or 'врач' }})
+                                        </option>
+                                        {% endif %}
                                     {% endfor %}
+                                {% else %}
+                                    <option value="" disabled>Нет доступных врачей</option>
                                 {% endif %}
                             </select>
+                            <small class="text-muted">
+                                <i class="fas fa-info-circle me-1"></i>
+                                {% if current_user.role == 'senior' %}
+                                Вы можете назначить себя или выбрать другого врача
+                                {% else %}
+                                Выберите лечащего врача для пациента (администратор не может быть врачом)
+                                {% endif %}
+                            </small>
                         </div>
                     </div>
 
@@ -58,6 +79,7 @@
                         <textarea class="form-control" id="diagnosis" name="diagnosis" rows="3" required>{{ patient.diagnosis }}</textarea>
                     </div>
 
+                    <!-- Поле выбора палаты с проверкой свободных мест -->
                     <div class="mb-3">
                         <label for="ward_id" class="form-label">Палата</label>
                         <select class="form-select" id="ward_id" name="ward_id">
@@ -66,17 +88,34 @@
                                 {% for department in departments %}
                                     <optgroup label="🏥 {{ department.name }}">
                                         {% for ward in department.wards %}
-                                            <option value="{{ ward.id }}" {% if patient.ward_id == ward.id %}selected{% endif %}>
+                                            {% set available = ward.available_beds() %}
+                                            {% set is_current = patient.ward_id == ward.id %}
+                                            <option value="{{ ward.id }}" 
+                                                    {% if is_current %}selected{% endif %}
+                                                    {% if not is_current and available <= 0 %}disabled class="text-muted"{% endif %}>
                                                 🛏️ Палата {{ ward.number }} - 
-                                                свободно: {{ ward.available_beds() }}/{{ ward.capacity }}, 
-                                                этаж: {{ ward.floor }}
+                                                {% if is_current %}
+                                                    <span class="text-primary">текущая палата</span>
+                                                {% elif available > 0 %}
+                                                    свободно: {{ available }}/{{ ward.capacity }}, 
+                                                    этаж: {{ ward.floor }}
+                                                {% else %}
+                                                    <span class="text-danger">НЕТ СВОБОДНЫХ МЕСТ!</span>
+                                                {% endif %}
                                             </option>
                                         {% endfor %}
                                     </optgroup>
                                 {% endfor %}
                             {% endif %}
                         </select>
-                        <small class="text-muted">Выберите палату для размещения пациента</small>
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle me-1"></i>
+                            {% if patient.ward_id %}
+                            Текущая палата всегда доступна. Для перевода в другую палату необходимо наличие свободных мест.
+                            {% else %}
+                            Палаты без свободных мест недоступны для выбора
+                            {% endif %}
+                        </small>
                     </div>
 
                     <div class="alert alert-info mt-3">
@@ -98,6 +137,65 @@
     </div>
 </div>
 
+<script>
+// Валидация даты на клиентской стороне
+const birthDateInput = document.getElementById('birth_date');
+if (birthDateInput) {
+    birthDateInput.addEventListener('change', function() {
+        const birthDate = new Date(this.value);
+        const today = new Date();
+        const minDate = new Date('1900-01-01');
+        
+        if (this.value) {
+            if (birthDate > today) {
+                alert('Дата рождения не может быть в будущем');
+                this.value = '';
+            } else if (birthDate < minDate) {
+                alert('Дата рождения не может быть раньше 1900 года');
+                this.value = '';
+            }
+        }
+    });
+}
+
+// Динамическая проверка доступности палаты при изменении выбора
+const wardSelect = document.getElementById('ward_id');
+if (wardSelect) {
+    wardSelect.addEventListener('change', function() {
+        const selectedOption = this.options[this.selectedIndex];
+        if (selectedOption.disabled && !selectedOption.selected) {
+            alert('В выбранной палате нет свободных мест! Пожалуйста, выберите другую палату.');
+            this.value = '';
+        }
+    });
+}
+
+// Валидация формы перед отправкой
+document.querySelector('form').addEventListener('submit', function(e) {
+    const birthDate = document.getElementById('birth_date').value;
+    if (birthDate) {
+        const birthYear = new Date(birthDate).getFullYear();
+        if (birthYear < 1900 || birthYear > 2026) {
+            e.preventDefault();
+            alert('Пожалуйста, введите корректную дату рождения (1900-2026)');
+            return false;
+        }
+    }
+    
+    const lastName = document.getElementById('last_name').value.trim();
+    const firstName = document.getElementById('first_name').value.trim();
+    const diagnosis = document.getElementById('diagnosis').value.trim();
+    
+    if (!lastName || !firstName || !diagnosis) {
+        e.preventDefault();
+        alert('Пожалуйста, заполните все обязательные поля (Фамилия, Имя, Диагноз)');
+        return false;
+    }
+    
+    return true;
+});
+</script>
+
 <style>
 optgroup {
     font-weight: bold;
@@ -107,6 +205,13 @@ optgroup option {
     font-weight: normal;
     color: #212529;
     padding-left: 20px;
+}
+optgroup option:disabled {
+    color: #dc3545;
+    background-color: #fff3cd;
+}
+.form-select {
+    cursor: pointer;
 }
 </style>
 {% endblock %}

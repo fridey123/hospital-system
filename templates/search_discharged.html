@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}Поиск выписанных пациентов{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>
+        <i class="fas fa-history me-2 text-primary"></i>Поиск выписанных пациентов
+    </h2>
+    <div>
+        <a href="{{ url_for('search') }}" class="btn btn-outline-primary">
+            <i class="fas fa-search me-2"></i>Поиск активных пациентов
+        </a>
+    </div>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-body">
+        <form method="GET" class="search-form" id="searchForm">
+            <div class="input-group input-group-lg">
+                <input type="text" class="form-control" id="searchInput"
+                       name="q"
+                       placeholder="Поиск по фамилии, имени или диагнозу..."
+                       value="{{ query }}"
+                       maxlength="40"
+                       pattern="[А-Яа-яA-Za-z\s\-]+"
+                       title="Только буквы, пробелы и дефис. Максимум 40 символов.">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-search me-2"></i>Найти
+                </button>
+                {% if query %}
+                <a href="{{ url_for('search_discharged') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-times me-2"></i>Очистить
+                </a>
+                {% endif %}
+            </div>
+            <small class="text-muted mt-2 d-block">
+                <i class="fas fa-info-circle me-1"></i>
+                Поиск только среди выписанных пациентов.
+                Только буквы, пробелы и дефис. Максимум 40 символов.
+            </small>
+            <div class="invalid-feedback" id="searchError"></div>
+        </form>
+    </div>
+</div>
+
+{% if query %}
+    <div class="card">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-history me-2"></i>Результаты поиска (выписанные пациенты)
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            {% if patients %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ФИО</th>
+                            <th>Возраст</th>
+                            <th>Диагноз</th>
+                            <th>Дата поступления</th>
+                            <th>Дата выписки</th>
+                            <th>Палата</th>
+                            <th>Лечащий врач</th>
+                            <th>Действия</th>
+                        </thead>
+                    <tbody>
+                        {% for patient in patients %}
+                        <tr>
+                            <td>
+                                <strong>{{ patient.full_name() }}</strong>
+                                {% if patient.patronymic %}
+                                <br><small class="text-muted">{{ patient.patronymic }}</small>
+                                {% endif %}
+                             </tr>
+                             <td>
+                                <span class="badge bg-secondary">{{ patient.age() if patient.age() else '—' }} лет</span>
+                             </td>
+                             <td>{{ patient.diagnosis[:50] }}{% if patient.diagnosis|length > 50 %}...{% endif %}</td>
+                             <td>{{ patient.admission_date.strftime('%d.%m.%Y') if patient.admission_date else '—' }}</td>
+                             <td>
+                                <span class="badge bg-success">
+                                    <i class="fas fa-check-circle me-1"></i>
+                                    {{ patient.discharge_date.strftime('%d.%m.%Y') if patient.discharge_date else '—' }}
+                                </span>
+                             </td>
+                             <td>
+                                {% if patient.ward %}
+                                <span class="badge bg-info">Палата {{ patient.ward.number }}</span>
+                                {% else %}
+                                <span class="text-muted">—</span>
+                                {% endif %}
+                             </td>
+                             <td>
+                                {% if patient.doctor %}
+                                {{ patient.doctor.full_name }}
+                                {% else %}
+                                <span class="text-muted">Не назначен</span>
+                                {% endif %}
+                             </td>
+                             <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('patient_detail', patient_id=patient.id) }}" class="btn btn-outline-primary" title="Просмотр карты">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{{ url_for('print_report', patient_id=patient.id) }}" class="btn btn-outline-secondary" title="Печать" target="_blank">
+                                        <i class="fas fa-print"></i>
+                                    </a>
+                                </div>
+                              </td>
+                          </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer bg-light">
+                <i class="fas fa-chart-line me-1"></i> Найдено выписанных пациентов: <strong>{{ patients|length }}</strong>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">Ничего не найдено</h5>
+                <p class="text-muted">Попробуйте изменить поисковый запрос</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+{% endif %}
+
+<script>
+// Валидация поискового запроса
+const searchInput = document.getElementById('searchInput');
+const searchForm = document.getElementById('searchForm');
+
+searchInput.addEventListener('input', function() {
+    let value = this.value;
+    const searchRegex = /^[А-Яа-яA-Za-z\s\-]*$/;
+
+    // Удаляем недопустимые символы
+    if (!searchRegex.test(value)) {
+        this.value = value.replace(/[^А-Яа-яA-Za-z\s\-]/g, '');
+    }
+
+    // Ограничение длины
+    if (this.value.length > 40) {
+        this.value = this.value.slice(0, 40);
+    }
+
+    // Валидация
+    if (this.value.length > 0 && !/^[А-Яа-яA-Za-z\s\-]+$/.test(this.value)) {
+        this.classList.add('is-invalid');
+        document.getElementById('searchError').textContent = 'Можно использовать только буквы, пробелы и дефис';
+    } else if (this.value.length === 0) {
+        this.classList.remove('is-invalid');
+        this.classList.remove('is-valid');
+    } else {
+        this.classList.remove('is-invalid');
+        this.classList.add('is-valid');
+    }
+});
+
+// Валидация перед отправкой формы
+searchForm.addEventListener('submit', function(e) {
+    const searchValue = searchInput.value.trim();
+    const searchRegex = /^[А-Яа-яA-Za-z\s\-]*$/;
+
+    if (searchValue && !searchRegex.test(searchValue)) {
+        e.preventDefault();
+        searchInput.classList.add('is-invalid');
+        document.getElementById('searchError').textContent = 'Можно использовать только буквы, пробелы и дефис';
+        return false;
+    }
+
+    if (searchValue.length > 40) {
+        e.preventDefault();
+        searchInput.classList.add('is-invalid');
+        document.getElementById('searchError').textContent = 'Максимум 40 символов';
+        return false;
+    }
+
+    return true;
+});
+
+// Сброс валидации при фокусе
+searchInput.addEventListener('focus', function() {
+    this.classList.remove('is-invalid', 'is-valid');
+});
+</script>
+
+<style>
+.search-form .input-group {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+.search-form .input-group input {
+    border-right: none;
+}
+.search-form .input-group button {
+    border-left: none;
+}
+.form-control.is-valid {
+    border-color: #28a745;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3e%3cpath fill='%2328a745' d='M2.3 6.73L.6 4.53c-.4-1.04.46-1.4 1.1-.8l1.1 1.4 3.4-3.8c.6-.63 1.6-.27 1.2.7l-4 4.6c-.43.5-.8.4-1.1.1z'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right calc(0.375em + 0.1875rem) center;
+    background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+}
+.form-control.is-invalid {
+    border-color: #dc3545;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linecap='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23dc3545' stroke='none'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right calc(0.375em + 0.1875rem) center;
+    background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+}
+</style>
+{% endblock %}

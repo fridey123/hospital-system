@@ -3,158 +3,245 @@
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="fas fa-chart-line me-2"></i>Панель управления</h2>
+    <h2>
+        <i class="fas fa-chart-line me-2 text-primary"></i>Панель управления
+    </h2>
     <div class="text-muted">
-        <i class="fas fa-calendar-alt"></i> 
+        <i class="fas fa-calendar-alt"></i>
         <span id="current-date"></span>
     </div>
 </div>
 
+<!-- Статистика для всех -->
 <div class="row g-4 mb-5">
     <div class="col-md-3">
         <div class="stat-card text-center">
-            <i class="fas fa-procedures text-primary fa-3x"></i>
+            <i class="fas fa-procedures text-primary"></i>
             <div class="stat-number">{{ total_patients }}</div>
             <div class="stat-label">Активных пациентов</div>
-            <small class="text-success">
-                <i class="fas fa-arrow-up"></i> +12% за месяц
+            <small class="text-muted">
+                <i class="fas fa-info-circle me-1"></i>
+                без палаты: {{ total_patients - occupied_beds }}
             </small>
         </div>
     </div>
     <div class="col-md-3">
         <div class="stat-card text-center">
-            <i class="fas fa-bed text-success fa-3x"></i>
+            <i class="fas fa-bed text-success"></i>
             <div class="stat-number">{{ occupied_beds }}/{{ total_beds }}</div>
             <div class="stat-label">Занято мест</div>
-            {% if total_beds > 0 %}
-            {% set percent = (occupied_beds / total_beds * 100)|round %}
-            <div class="progress mt-2">
-                <div class="progress-bar bg-success" role="progressbar" style="width: {{ percent }}%" aria-valuenow="{{ occupied_beds }}" aria-valuemin="0" aria-valuemax="{{ total_beds }}"></div>
+            <div class="progress mt-2" style="height: 5px;">
+                {% set percent = (occupied_beds / total_beds * 100) if total_beds > 0 else 0 %}
+                <div class="progress-bar bg-success" style="width: {{ percent|round }}%"></div>
             </div>
-            {% endif %}
         </div>
     </div>
     <div class="col-md-3">
         <div class="stat-card text-center">
-            <i class="fas fa-building text-info fa-3x"></i>
+            <i class="fas fa-building text-info"></i>
             <div class="stat-number">{{ total_wards }}</div>
             <div class="stat-label">Всего палат</div>
         </div>
     </div>
     <div class="col-md-3">
         <div class="stat-card text-center">
-            <i class="fas fa-notes-medical text-warning fa-3x"></i>
-            <div class="stat-number">{{ total_beds - occupied_beds }}</div>
+            <i class="fas fa-notes-medical text-warning"></i>
+            <div class="stat-number">{{ free_beds }}</div>
             <div class="stat-label">Свободно мест</div>
         </div>
     </div>
 </div>
 
-<div class="row">
-    <div class="col-lg-8 mb-4">
-        <div class="card h-100">
-            <div class="card-header">
-                <h5 class="mb-0"><i class="fas fa-clock me-2"></i>Последние поступившие пациенты</h5>
-            </div>
-            <div class="card-body p-0">
-                {% if recent_patients %}
-                <div class="table-responsive">
-                    <table class="table mb-0">
-                        <thead>
-                            <tr>
-                                <th>ФИО</th>
-                                <th>Диагноз</th>
-                                <th>Дата поступления</th>
-                                <th>Действия</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for patient in recent_patients %}
-                            <tr>
-                                <td>
-                                    <strong>{{ patient.full_name() }}</strong>
-                                </td>
-                                <td>{{ patient.diagnosis[:50] }}{% if patient.diagnosis|length > 50 %}...{% endif %}</td>
-                                <td>
-                                    <span class="badge bg-info">
-                                        {{ patient.admission_date.strftime('%d.%m.%Y') }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <a href="{{ url_for('patient_detail', patient_id=patient.id) }}" class="btn btn-sm btn-primary">
-                                        <i class="fas fa-eye"></i> Просмотр
-                                    </a>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-                {% else %}
-                <div class="text-center py-5">
-                    <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
-                    <p class="text-muted">Нет активных пациентов</p>
-                </div>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-lg-4">
-        <div class="card mb-4">
-            <div class="card-header">
+<!-- Быстрые действия и статистика занятости (компактные) -->
+<div class="row g-4 mb-4">
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
                 <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Быстрые действия</h5>
             </div>
             <div class="card-body">
-                <div class="d-grid gap-3">
-                    <a href="{{ url_for('add_patient') }}" class="btn btn-primary btn-lg">
-                        <i class="fas fa-plus-circle me-2"></i>Добавить пациента
+                <div class="d-flex justify-content-around flex-wrap gap-2">
+                    <a href="{{ url_for('add_patient') }}" class="btn btn-primary">
+                        <i class="fas fa-plus-circle me-1"></i>Добавить пациента
                     </a>
-                    <a href="{{ url_for('wards') }}" class="btn btn-info btn-lg">
-                        <i class="fas fa-building me-2"></i>Управление палатами
+                    <a href="{{ url_for('wards') }}" class="btn btn-info">
+                        <i class="fas fa-building me-1"></i>Палаты
                     </a>
-                    <a href="{{ url_for('search') }}" class="btn btn-secondary btn-lg">
-                        <i class="fas fa-search me-2"></i>Поиск пациентов
+                    <a href="{{ url_for('search') }}" class="btn btn-secondary">
+                        <i class="fas fa-search me-1"></i>Поиск
                     </a>
                 </div>
             </div>
         </div>
-        
+    </div>
+
+    <div class="col-md-5">
         <div class="card">
-            <div class="card-header">
+            <div class="card-header bg-primary text-white">
                 <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Статистика занятости</h5>
             </div>
             <div class="card-body text-center">
-                <canvas id="occupancyChart" 
-                        width="200" 
-                        height="200"
-                        data-occupied="{{ occupied_beds }}" 
-                        data-free="{{ total_beds - occupied_beds }}">
-                </canvas>
+                <canvas id="occupancyChart" height="70" data-occupied="{{ occupied_beds }}" data-free="{{ free_beds }}" style="max-width: 180px; margin: 0 auto;"></canvas>
             </div>
         </div>
     </div>
 </div>
 
+<!-- Блок для старшего медперсонала - информация об отделении -->
+{% if current_user.role == 'senior' and senior_data %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-primary">
+            <div class="card-header bg-primary text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-building me-2"></i>Мое отделение: {{ senior_data.department.name }}
+                    </h4>
+                    <span class="badge bg-light text-dark">
+                        <i class="fas fa-chart-line me-1"></i>Загрузка: {{ (senior_data.occupied_beds / senior_data.total_beds * 100)|round if senior_data.total_beds > 0 else 0 }}%
+                    </span>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Статистика отделения (компактная) -->
+                <div class="row g-2 mb-4">
+                    <div class="col-md-3">
+                        <div class="bg-light rounded p-2 text-center">
+                            <i class="fas fa-bed fa-1x text-info me-1"></i>
+                            <strong>{{ senior_data.total_beds }}</strong>
+                            <small class="text-muted d-block">Всего коек</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="bg-light rounded p-2 text-center">
+                            <i class="fas fa-user-injured fa-1x text-warning me-1"></i>
+                            <strong>{{ senior_data.occupied_beds }}</strong>
+                            <small class="text-muted d-block">Занято</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="bg-light rounded p-2 text-center">
+                            <i class="fas fa-check-circle fa-1x text-success me-1"></i>
+                            <strong>{{ senior_data.free_beds }}</strong>
+                            <small class="text-muted d-block">Свободно</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="bg-light rounded p-2 text-center">
+                            <i class="fas fa-chart-line fa-1x text-primary me-1"></i>
+                            <strong>{{ (senior_data.occupied_beds / senior_data.total_beds * 100)|round if senior_data.total_beds > 0 else 0 }}%</strong>
+                            <small class="text-muted d-block">Загрузка</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <!-- Сотрудники отделения -->
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-header bg-light">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-users me-2 text-primary"></i>
+                                    Сотрудники отделения ({{ senior_data.staff_count }})
+                                </h5>
+                            </div>
+                            <div class="card-body p-0">
+                                {% if senior_data.staff %}
+                                <div class="list-group list-group-flush" style="max-height: 300px; overflow-y: auto;">
+                                    {% for staff in senior_data.staff %}
+                                    <div class="list-group-item">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <strong>{{ staff.full_name }}</strong>
+                                                <br>
+                                                <small class="text-muted">
+                                                    {% if staff.role == 'middle' %}
+                                                        👨‍⚕️ Врач
+                                                    {% else %}
+                                                        🏥 Младший медперсонал
+                                                    {% endif %}
+                                                    {% if staff.specialty %} • {{ staff.specialty }}{% endif %}
+                                                </small>
+                                            </div>
+                                            <a href="{{ url_for('staff_profile', user_id=staff.id) }}" class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-eye"></i> Профиль
+                                            </a>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% else %}
+                                <div class="text-center py-4">
+                                    <i class="fas fa-users fa-3x text-muted mb-2"></i>
+                                    <p class="text-muted mb-0">В отделении нет сотрудников</p>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Пациенты отделения -->
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-header bg-light">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-procedures me-2 text-success"></i>
+                                    Пациенты отделения ({{ senior_data.patients_count }})
+                                </h5>
+                            </div>
+                            <div class="card-body p-0">
+                                {% if senior_data.patients %}
+                                <div class="list-group list-group-flush" style="max-height: 300px; overflow-y: auto;">
+                                    {% for patient in senior_data.patients %}
+                                    <div class="list-group-item">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <strong>{{ patient.full_name() }}</strong>
+                                                <br>
+                                                <small class="text-muted">
+                                                    <i class="fas fa-bed me-1"></i>
+                                                    Палата {% if patient.ward %}{{ patient.ward.number }}{% else %}<span class="text-warning">не назначена</span>{% endif %}
+                                                    {% if patient.doctor %} • Врач: {{ patient.doctor.full_name }}{% endif %}
+                                                </small>
+                                                {% if patient.diagnosis %}
+                                                <br>
+                                                <small class="text-muted">
+                                                    <i class="fas fa-stethoscope me-1"></i>
+                                                    {{ patient.diagnosis[:40] }}{% if patient.diagnosis|length > 40 %}...{% endif %}
+                                                </small>
+                                                {% endif %}
+                                            </div>
+                                            <a href="{{ url_for('patient_detail', patient_id=patient.id) }}" class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-eye"></i> Карта
+                                            </a>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% else %}
+                                <div class="text-center py-4">
+                                    <i class="fas fa-procedures fa-3x text-muted mb-2"></i>
+                                    <p class="text-muted mb-0">В отделении нет пациентов</p>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-    // Текущая дата
-    const dateElement = document.getElementById('current-date');
-    if (dateElement) {
-        const today = new Date();
-        dateElement.textContent = today.toLocaleDateString('ru-RU', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-        });
-    }
-    
-    // График
+    // График занятости
     const canvas = document.getElementById('occupancyChart');
     if (canvas) {
         const occupied = parseInt(canvas.getAttribute('data-occupied') || 0);
         const free = parseInt(canvas.getAttribute('data-free') || 0);
-        
+
         if (occupied + free > 0) {
             new Chart(canvas, {
                 type: 'doughnut',
@@ -175,9 +262,10 @@
                             position: 'bottom',
                             labels: {
                                 font: {
-                                    size: 12
+                                    size: 9
                                 },
-                                padding: 15
+                                boxWidth: 8,
+                                padding: 4
                             }
                         },
                         tooltip: {
@@ -191,17 +279,72 @@
                             }
                         }
                     },
-                    cutout: '60%'
+                    cutout: '70%',
+                    layout: {
+                        padding: {
+                            top: 5,
+                            bottom: 5,
+                            left: 5,
+                            right: 5
+                        }
+                    }
                 }
             });
-        } else {
-            // Если нет данных, показываем сообщение
-            const ctx = canvas.getContext('2d');
-            ctx.font = '14px Inter, sans-serif';
-            ctx.fillStyle = '#999';
-            ctx.textAlign = 'center';
-            ctx.fillText('Нет данных', canvas.width / 2, canvas.height / 2);
         }
     }
+
+    // Текущая дата
+    const dateElement = document.getElementById('current-date');
+    if (dateElement) {
+        const today = new Date();
+        dateElement.textContent = today.toLocaleDateString('ru-RU', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
+    }
 </script>
+
+<style>
+.stat-card {
+    background: white;
+    border-radius: 15px;
+    padding: 1.2rem;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+}
+.stat-number {
+    font-size: 1.8rem;
+    font-weight: bold;
+    margin: 0.3rem 0;
+}
+.stat-label {
+    color: #6c757d;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+.border-primary {
+    border-color: #4361ee !important;
+}
+.list-group-item {
+    transition: all 0.2s ease;
+}
+.list-group-item:hover {
+    background-color: #f8f9ff;
+}
+.bg-light {
+    background-color: #f8f9fa !important;
+}
+.card-header {
+    border-bottom: 2px solid rgba(0,0,0,0.05);
+}
+.d-flex .btn {
+    min-width: 120px;
+}
+</style>
 {% endblock %}

@@ -1,10 +1,32 @@
 {
     "css.validate": false,
+    "less.validate": false,
+    "scss.validate": false,
     "html.validate.styles": false,
+    "html.validate.scripts": false,
+    "js/ts.validate.enabled": false,
     "files.associations": {
-        "*.html": "html"
+        "*.html": "html",
+        "*.css": "css",
+        "*.js": "javascript"
     },
     "[html]": {
         "editor.defaultFormatter": "vscode.html-language-features"
-    }
+    },
+    "[css]": {
+        "editor.defaultFormatter": "vscode.css-language-features"
+    },
+    "[javascript]": {
+        "editor.defaultFormatter": "vscode.typescript-language-features"
+    },
+    "html.format.enable": true,
+    "html.format.wrapAttributes": "auto",
+    "html.format.wrapLineLength": 120,
+    "problems.decorations.enabled": false,
+    "editor.renderWhitespace": "boundary",
+    "files.trimTrailingWhitespace": true,
+    "files.insertFinalNewline": true,
+    "editor.tabSize": 4,
+    "editor.insertSpaces": true,
+    "editor.detectIndentation": true
 }
