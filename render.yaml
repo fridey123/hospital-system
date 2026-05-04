@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: hospital-system
+    name: medicare-hospital
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
@@ -10,3 +10,5 @@ services:
         value: 3.11.0
       - key: SECRET_KEY
         generateValue: true
+      - key: RENDER
+        value: true

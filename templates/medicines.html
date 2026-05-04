@@ -2,13 +2,13 @@
 {% block title %}Медикаменты{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <h2 class="mb-0">
         <i class="fas fa-pills me-2 text-primary"></i>Склад медикаментов
     </h2>
-    <div>
+    <div class="d-flex gap-2 flex-wrap">
         {% if current_user.role == 'admin' %}
-        <a href="{{ url_for('add_medicine') }}" class="btn btn-primary me-2">
+        <a href="{{ url_for('add_medicine') }}" class="btn btn-primary">
             <i class="fas fa-plus-circle me-2"></i>Добавить лекарство
         </a>
         {% endif %}
@@ -16,122 +16,122 @@
             <i class="fas fa-building me-2"></i>По отделениям
         </a>
         {% if current_user.role in ['admin', 'senior'] %}
-        <a href="{{ url_for('transfer_medicine') }}" class="btn btn-secondary ms-2">
+        <a href="{{ url_for('transfer_medicine') }}" class="btn btn-secondary">
             <i class="fas fa-exchange-alt me-2"></i>Переместить
         </a>
         {% endif %}
     </div>
 </div>
 
-<!-- Поисковая форма -->
-<div class="card shadow mb-4">
-    <div class="card-body">
+<!-- Поиск -->
+<div class="card shadow-sm mb-4 border-0">
+    <div class="card-body bg-light">
         <form method="GET" class="search-form" id="searchForm">
-            <div class="input-group input-group-lg">
-                <input type="text" class="form-control" id="searchInput"
-                       name="search"
-                       placeholder="Поиск по названию, производителю или форме..."
-                       value="{{ search_query }}"
-                       maxlength="30"
-                       pattern="[А-Яа-яA-Za-z\s\-]+"
-                       title="Только буквы, пробелы и дефис. Максимум 30 символов.">
-                <button type="submit" class="btn btn-primary">
-                    <i class="fas fa-search me-2"></i>Найти
-                </button>
-                {% if search_query %}
-                <a href="{{ url_for('medicines') }}" class="btn btn-outline-secondary">
-                    <i class="fas fa-times me-2"></i>Очистить
-                </a>
-                {% endif %}
+            <div class="row g-2 align-items-center">
+                <div class="col-md-8">
+                    <input type="text" class="form-control" id="searchInput"
+                           name="search"
+                           placeholder="Поиск по названию, производителю или форме..."
+                           value="{{ search_query }}"
+                           maxlength="30"
+                           pattern="[А-Яа-яA-Za-z\s\-]+"
+                           title="Только буквы, пробелы и дефис. Максимум 30 символов.">
+                </div>
+                <div class="col-md-4">
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-grow-1">
+                            <i class="fas fa-search me-2"></i>Найти
+                        </button>
+                        {% if search_query %}
+                        <a href="{{ url_for('medicines') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times me-2"></i>Сбросить
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
             </div>
-            <small class="text-muted mt-2 d-block">
-                <i class="fas fa-info-circle me-1"></i>
-                Поиск по названию, производителю или форме.
-                Только буквы, пробелы и дефис. Максимум 30 символов.
-            </small>
-            <div class="invalid-feedback" id="searchError"></div>
         </form>
     </div>
 </div>
 
 <!-- Статистика -->
-<div class="row g-4 mb-4">
-    <div class="col-md-4">
+<div class="row g-3 mb-4">
+    <div class="col-md-4 col-sm-6">
         <div class="stat-card text-center p-3">
-            <i class="fas fa-capsules fa-3x text-primary mb-2"></i>
+            <i class="fas fa-capsules fa-2x text-primary mb-2"></i>
             <h3 class="mb-0">{{ medicines|length }}</h3>
             <p class="text-muted mb-0">Всего наименований</p>
         </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-4 col-sm-6">
         <div class="stat-card text-center p-3">
-            <i class="fas fa-boxes fa-3x text-success mb-2"></i>
-            <h3 class="mb-0">{{ total_quantity }}</h3>
+            <i class="fas fa-boxes fa-2x text-success mb-2"></i>
+            <h3 class="mb-0">{{ medicines|sum(attribute='quantity') }}</h3>
             <p class="text-muted mb-0">Всего единиц</p>
         </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-4 col-sm-6">
         <div class="stat-card text-center p-3">
-            <i class="fas fa-exclamation-triangle fa-3x text-warning mb-2"></i>
-            <h3 class="mb-0">{{ low_stock_count }}</h3>
+            <i class="fas fa-exclamation-triangle fa-2x text-warning mb-2"></i>
+            <h3 class="mb-0">{{ medicines|selectattr('is_low_stock')|list|length }}</h3>
             <p class="text-muted mb-0">Требуют пополнения</p>
         </div>
     </div>
 </div>
 
-<div class="card">
-    <div class="card-header bg-primary text-white">
-        <div class="d-flex justify-content-between align-items-center">
-            <h5 class="mb-0"><i class="fas fa-list me-2"></i>Список медикаментов</h5>
-            {% if search_query %}
-            <span class="badge bg-light text-dark">Найдено: {{ medicines|length }}</span>
-            {% endif %}
+<!-- Таблица медикаментов -->
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-primary text-white py-3" style="border-bottom: 1px solid rgba(255,255,255,0.2);">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h5 class="mb-0 fw-semibold"><i class="fas fa-list me-2"></i>Список медикаментов</h5>
+            <span class="badge bg-light text-dark px-3 py-2 rounded-pill">Всего: {{ medicines|length }}</span>
         </div>
     </div>
     <div class="card-body p-0">
         {% if medicines %}
         <div class="table-responsive">
-            <table class="table table-hover mb-0">
-                <thead class="table-dark">
-                    <tr>
-                        <th class="py-3"><i class="fas fa-capsules me-2"></i>Название</th>
-                        <th class="py-3"><i class="fas fa-prescription-bottle me-2"></i>Форма</th>
-                        <th class="py-3"><i class="fas fa-chart-line me-2"></i>Количество</th>
-                        <th class="py-3"><i class="fas fa-weight-hanging me-2"></i>Ед.</th>
-                        <th class="py-3"><i class="fas fa-industry me-2"></i>Производитель</th>
-                        <th class="py-3"><i class="fas fa-chart-simple me-2"></i>Статус</th>
+            <table class="table table-hover mb-0 align-middle">
+                <thead>
+                    <tr class="text-center">
+                        <th class="py-3 ps-3 text-start" style="background-color: #0d6efd; color: white; border-bottom: none;">Название</th>
+                        <th class="py-3" style="background-color: #0d6efd; color: white; border-bottom: none;">Форма</th>
+                        <th class="py-3" style="background-color: #0d6efd; color: white; border-bottom: none;">Кол-во</th>
+                        <th class="py-3" style="background-color: #0d6efd; color: white; border-bottom: none;">Ед.</th>
+                        <th class="py-3" style="background-color: #0d6efd; color: white; border-bottom: none;">Производитель</th>
+                        <th class="py-3" style="background-color: #0d6efd; color: white; border-bottom: none;">Статус</th>
                         {% if current_user.role == 'admin' %}
-                        <th class="py-3"><i class="fas fa-cogs me-2"></i>Действия</th>
+                        <th class="py-3" style="background-color: #0d6efd; color: white; border-bottom: none;">Действия</th>
                         {% endif %}
-                    </thead>
+                    </tr>
+                </thead>
                 <tbody>
                     {% for med in medicines %}
                     <tr class="align-middle">
-                        <td class="align-middle">
-                            <strong class="text-dark">{{ med.name }}</strong>
+                        <td class="ps-3">
+                            <strong>{{ med.name }}</strong>
                             {% if med.description %}
-                            <br><small class="text-muted">{{ med.description[:50] }}{% if med.description|length > 50 %}...{% endif %}</small>
+                            <br><small class="text-muted">{{ med.description[:35] }}{% if med.description|length > 35 %}...{% endif %}</small>
                             {% endif %}
-                         </td>
-                        <td class="align-middle">{{ med.dosage_form or '—' }}</td>
-                        <td class="align-middle {% if med.is_low_stock() %}text-danger fw-bold fs-5{% else %}fs-5{% endif %}">
+                        </td>
+                        <td class="text-center">{{ med.dosage_form or '—' }}</td>
+                        <td class="text-center {% if med.is_low_stock() %}text-danger fw-bold{% endif %}">
                             {{ med.quantity }}
-                         </td>
-                        <td class="align-middle">{{ med.unit or 'шт' }}</td>
-                        <td class="align-middle">{{ med.manufacturer or '—' }}</td>
-                        <td class="align-middle">
+                        </td>
+                        <td class="text-center">{{ med.unit or 'шт' }}</td>
+                        <td class="text-center">{{ med.manufacturer or '—' }}</td>
+                        <td class="text-center">
                             {% if med.is_low_stock() %}
-                            <span class="badge bg-warning text-dark px-3 py-2">
+                            <span class="badge bg-warning text-dark px-3 py-2 rounded-pill">
                                 <i class="fas fa-exclamation-triangle me-1"></i>Мало
                             </span>
                             {% else %}
-                            <span class="badge bg-success px-3 py-2">
+                            <span class="badge bg-success px-3 py-2 rounded-pill">
                                 <i class="fas fa-check me-1"></i>В наличии
                             </span>
                             {% endif %}
-                         </td>
+                        </td>
                         {% if current_user.role == 'admin' %}
-                        <td class="align-middle">
+                        <td class="text-center">
                             <div class="btn-group btn-group-sm">
                                 <a href="{{ url_for('edit_medicine', medicine_id=med.id) }}" class="btn btn-outline-primary" title="Редактировать">
                                     <i class="fas fa-edit"></i>
@@ -143,13 +143,14 @@
 
                             <!-- Модальное окно удаления -->
                             <div class="modal fade" id="deleteModal{{ med.id }}" tabindex="-1">
-                                <div class="modal-dialog">
+                                <div class="modal-dialog modal-dialog-centered">
                                     <div class="modal-content">
-                                        <div class="modal-header">
+                                        <div class="modal-header bg-danger text-white">
                                             <h5 class="modal-title">Подтверждение удаления</h5>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                                         </div>
-                                        <div class="modal-body">
+                                        <div class="modal-body text-center">
+                                            <i class="fas fa-exclamation-triangle fa-3x text-warning mb-3"></i>
                                             <p>Удалить лекарство <strong>{{ med.name }}</strong>?</p>
                                             <p class="text-danger small">Это действие также удалит остатки во всех отделениях!</p>
                                         </div>
@@ -162,30 +163,17 @@
                                     </div>
                                 </div>
                             </div>
-                         </td>
+                        </td>
                         {% endif %}
-                     </tr>
+                    </tr>
                     {% endfor %}
                 </tbody>
-             </table>
+            </table>
         </div>
         {% else %}
         <div class="text-center py-5">
             <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
-            <h5>
-                {% if search_query %}
-                    По запросу "{{ search_query }}" ничего не найдено
-                {% else %}
-                    Нет лекарств
-                {% endif %}
-            </h5>
-            <p class="text-muted">
-                {% if search_query %}
-                    Попробуйте изменить поисковый запрос
-                {% else %}
-                    Добавьте первое лекарство, чтобы начать учет
-                {% endif %}
-            </p>
+            <h5>{% if search_query %}По запросу "{{ search_query }}" ничего не найдено{% else %}Нет лекарств{% endif %}</h5>
             {% if not search_query and current_user.role == 'admin' %}
             <a href="{{ url_for('add_medicine') }}" class="btn btn-primary mt-2">
                 <i class="fas fa-plus-circle me-2"></i>Добавить лекарство
@@ -196,72 +184,10 @@
     </div>
 </div>
 
-<script>
-// Валидация поискового запроса
-const searchInput = document.getElementById('searchInput');
-const searchForm = document.getElementById('searchForm');
-
-if (searchInput) {
-    searchInput.addEventListener('input', function() {
-        let value = this.value;
-        const searchRegex = /^[А-Яа-яA-Za-z\s\-]*$/;
-
-        // Удаляем недопустимые символы
-        if (!searchRegex.test(value)) {
-            this.value = value.replace(/[^А-Яа-яA-Za-z\s\-]/g, '');
-        }
-
-        // Ограничение длины
-        if (this.value.length > 30) {
-            this.value = this.value.slice(0, 30);
-        }
-
-        // Валидация
-        if (this.value.length > 0 && !/^[А-Яа-яA-Za-z\s\-]+$/.test(this.value)) {
-            this.classList.add('is-invalid');
-            document.getElementById('searchError').textContent = 'Можно использовать только буквы, пробелы и дефис';
-        } else if (this.value.length === 0) {
-            this.classList.remove('is-invalid');
-            this.classList.remove('is-valid');
-        } else {
-            this.classList.remove('is-invalid');
-            this.classList.add('is-valid');
-        }
-    });
-
-    // Валидация перед отправкой формы
-    searchForm.addEventListener('submit', function(e) {
-        const searchValue = searchInput.value.trim();
-        const searchRegex = /^[А-Яа-яA-Za-z\s\-]*$/;
-
-        if (searchValue && !searchRegex.test(searchValue)) {
-            e.preventDefault();
-            searchInput.classList.add('is-invalid');
-            document.getElementById('searchError').textContent = 'Можно использовать только буквы, пробелы и дефис';
-            return false;
-        }
-
-        if (searchValue.length > 30) {
-            e.preventDefault();
-            searchInput.classList.add('is-invalid');
-            document.getElementById('searchError').textContent = 'Максимум 30 символов';
-            return false;
-        }
-
-        return true;
-    });
-
-    // Сброс валидации при фокусе
-    searchInput.addEventListener('focus', function() {
-        this.classList.remove('is-invalid', 'is-valid');
-    });
-}
-</script>
-
 <style>
 .stat-card {
     background: white;
-    border-radius: 15px;
+    border-radius: 12px;
     transition: all 0.3s ease;
     box-shadow: 0 2px 8px rgba(0,0,0,0.1);
 }
@@ -269,50 +195,24 @@ if (searchInput) {
     transform: translateY(-3px);
     box-shadow: 0 5px 15px rgba(0,0,0,0.15);
 }
-.table-dark th {
-    background-color: #1e2a3e !important;
-    color: white !important;
-    font-weight: 600;
-    font-size: 0.95rem;
-    border-bottom: none;
-}
-.table-dark th i {
-    margin-right: 6px;
-    opacity: 0.9;
-}
-.table td {
-    vertical-align: middle;
+.table th, .table td {
     padding: 12px 8px;
+    vertical-align: middle;
 }
 .badge {
     font-weight: 500;
-    font-size: 0.85rem;
+    font-size: 0.75rem;
+    padding: 5px 12px;
 }
 .btn-group .btn {
     margin: 0 2px;
 }
-.search-form .input-group {
-    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+.card {
+    border-radius: 12px;
+    overflow: hidden;
 }
-.search-form .input-group input {
-    border-right: none;
-}
-.search-form .input-group button {
-    border-left: none;
-}
-.form-control.is-valid {
-    border-color: #28a745;
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3e%3cpath fill='%2328a745' d='M2.3 6.73L.6 4.53c-.4-1.04.46-1.4 1.1-.8l1.1 1.4 3.4-3.8c.6-.63 1.6-.27 1.2.7l-4 4.6c-.43.5-.8.4-1.1.1z'/%3e%3c/svg%3e");
-    background-repeat: no-repeat;
-    background-position: right calc(0.375em + 0.1875rem) center;
-    background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
-}
-.form-control.is-invalid {
-    border-color: #dc3545;
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linecap='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23dc3545' stroke='none'/%3e%3c/svg%3e");
-    background-repeat: no-repeat;
-    background-position: right calc(0.375em + 0.1875rem) center;
-    background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+.card-header {
+    border-radius: 0 !important;
 }
 </style>
 {% endblock %}
